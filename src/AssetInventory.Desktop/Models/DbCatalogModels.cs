@@ -349,13 +349,13 @@ public static class MatrixPcCompatibilityValidator
 {
     private static readonly string[] KnownChipsets =
     [
-        "Z890", "B860", "H810", "Z790", "B760", "H610", "Z690", "B660", "Z590", "B560",
+        "Z890", "B860", "H810", "Z790", "B760", "H670", "H610", "Z690", "B660", "Z590", "B560",
         "Z490", "B460", "H410", "Z390", "Z370", "B365", "H310", "Z270", "B250", "Z170",
-        "B150", "H110", "Z97", "B85", "H81", "Z77", "B75", "H61", "Z68", "X48", "X38",
+        "B150", "H110", "Z97", "B85", "H81", "Z87", "H87", "Z77", "B75", "H61", "Z68", "X79", "X58", "X48", "X38",
         "P45", "P35", "G41", "G31",
         "X870E", "X870", "B850", "B840", "X670E", "X670", "B650E", "B650", "A620",
         "X570", "B550", "A520", "X470", "B450", "X370", "B350", "A320",
-        "990FX", "970", "760G"
+        "990FX", "970", "790FX", "890FX", "990X", "760G", "A55", "A75", "A88X", "AM1"
     ];
 
     public static int ExtractBoardMemorySlots(DocumentComponentEntry? board)
@@ -496,8 +496,8 @@ public static class MatrixPcCompatibilityValidator
             var driveGen = ExtractStoragePcieGen(driveNorm);
             if (slotGen > 0 && driveGen > 0 && driveGen > slotGen)
             {
-                reason = $"Накопитель {driveInterface} (PCIe {driveGen}.0) выше поколения слота {slotInterface} (PCIe {slotGen}.0).";
-                return false;
+                reason = $"PCIe совместим: накопитель работает через слот PCIe {slotGen}.0 с меньшей пропускной способностью.";
+                return true;
             }
 
             reason = $"Совместимо ({driveInterface} ↔ {slotInterface}).";
@@ -823,16 +823,21 @@ public static class MatrixPcCompatibilityValidator
             }
 
             var psuWatts = ParseWatts(FirstNonEmpty(psu.GetCriterion("watts"), psu.DisplayName));
-            if (psuWatts > 0 && psuWatts < 350)
+            var cpuTdp = ParseWatts(FirstNonEmpty(cpu?.GetCriterion("tdp"), cpu?.DisplayName));
+            var gpuRecommended = activeGpus
+                .Select(g => ParseWatts(FirstNonEmpty(g.GetCriterion("requiredPsu"), g.DisplayName)))
+                .DefaultIfEmpty(0)
+                .Max();
+            var estimatedMinimum = Math.Max(250, cpuTdp + 150 + gpuRecommended);
+            if (psuWatts > 0 && psuWatts < estimatedMinimum)
             {
-                hasError = true;
-                lines.Add(new CompatibilityCheckLine("PSU (мощность)", CompatibilitySeverity.Error, "Несовместимо",
-                    $"Мощность БП {psuWatts} Вт ниже порога 350 Вт."));
+                lines.Add(new CompatibilityCheckLine("PSU (мощность)", CompatibilitySeverity.Warning, "Предупреждение",
+                    $"Расчётный минимум ≈{estimatedMinimum} Вт (CPU TDP {cpuTdp} Вт, GPU рекомендация {gpuRecommended} Вт), выбран БП {psuWatts} Вт."));
             }
-            else if (psuWatts >= 350)
+            else if (psuWatts >= estimatedMinimum)
             {
                 lines.Add(new CompatibilityCheckLine("PSU ↔ MOT", CompatibilitySeverity.Ok, "Совместимо",
-                    $"Форм-фактор и мощность БП ({psuWatts} Вт >= 350 Вт) в норме."));
+                    $"Форм-фактор и расчётная мощность БП ({psuWatts} Вт) достаточны для оценки ({estimatedMinimum} Вт)."));
             }
         }
 
@@ -954,7 +959,29 @@ public static class MatrixPcCompatibilityValidator
         }
 
         if (cpu is not null && os is not null)
-            lines.Add(new CompatibilityCheckLine("CPU ↔ OS", CompatibilitySeverity.Warning, "Матрица (ручная)", "Совместимость архитектуры по матрице помечена как неблокирующая."));
+        {
+            var cpuArch = FirstNonEmpty(cpu.GetCriterion("architecture"), cpu.DisplayName).ToLowerInvariant();
+            var osArch = os.GetCriterion("arch").ToLowerInvariant();
+            var armCpu = cpuArch.Contains("arm64") || cpuArch.Contains("aarch64");
+            var armOs = osArch.Contains("arm64");
+            if (armCpu != armOs && armOs)
+            {
+                hasError = true;
+                lines.Add(new CompatibilityCheckLine("CPU ↔ OS", CompatibilitySeverity.Error, "Несовместимо",
+                    "Выбрана ARM64-сборка ОС, а процессор не объявлен как ARM64."));
+            }
+            else if (armCpu && !armOs)
+            {
+                hasError = true;
+                lines.Add(new CompatibilityCheckLine("CPU ↔ OS", CompatibilitySeverity.Error, "Несовместимо",
+                    "Процессор ARM64 выбран с x86/x64-сборкой ОС."));
+            }
+            else
+            {
+                lines.Add(new CompatibilityCheckLine("CPU ↔ OS", CompatibilitySeverity.Ok, "Совместимо",
+                    "Архитектуры процессора и ОС согласованы."));
+            }
+        }
 
         if (activeGpus.Count > 0 && os is not null)
             lines.Add(new CompatibilityCheckLine("GPU ↔ OS", CompatibilitySeverity.Warning, "Матрица (ручная)", "Поддержка драйверов и вывод до загрузки драйвера по матрице не блокируют сборку."));
@@ -1048,8 +1075,8 @@ public static class MatrixPcCompatibilityValidator
 
             if (gpuGen > 0 && maxBoardGen > 0 && gpuGen > maxBoardGen)
             {
-                reason = $"Интерфейс GPU {gpuBus} (PCIe {gpuGen}.0) выше максимального слота платы (PCIe {maxBoardGen}.0).";
-                return false;
+                reason = $"PCIe совместим с ограничением полосы: GPU PCIe {gpuGen}.0 работает в слоте PCIe {maxBoardGen}.0.";
+                return true;
             }
 
             reason = $"Совместимо по шине ({gpuBus} ↔ {string.Join(", ", boardPcieSlots)}).";
@@ -1071,7 +1098,7 @@ public static class MatrixPcCompatibilityValidator
     private static string ExtractBiosType(string text) => new[] { "UEFI AMI", "UEFI", "AMI", "Award", "Phoenix" }.FirstOrDefault(b => text.Contains(b, StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
     private static string FirstNonEmpty(params string?[] values) => values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v) && v.Trim() != "—")?.Trim() ?? string.Empty;
     private static string ExtractToken(string text, params string[] tokens) => tokens.FirstOrDefault(t => text.Contains(t, StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
-    private static string ExtractSocket(string text) => new[] { "LGA1851", "LGA1700", "LGA1200", "LGA1151", "LGA1150", "LGA1155", "LGA1156", "LGA775", "AM5", "AM4", "TR4", "AM3+", "AM3" }.FirstOrDefault(s => text.Contains(s, StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
+    private static string ExtractSocket(string text) => new[] { "LGA1851", "LGA1700", "LGA1200", "LGA1151-v2", "LGA1151", "LGA1150", "LGA1155", "LGA1156", "LGA2066", "LGA2011-3", "LGA2011", "LGA775", "sWRX8", "sTRX4", "TR4", "sTR4", "AM5", "AM4", "AM3+", "AM3", "AM2+", "AM2", "FM2+", "FM2", "FM1" }.FirstOrDefault(s => text.Contains(s, StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
     private static string ExtractChipset(string text) => KnownChipsets.FirstOrDefault(c => text.Contains(c, StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
     private static string ExtractDdr(string text) => new[] { "DDR5", "DDR4", "DDR3", "DDR2" }.FirstOrDefault(d => text.Contains(d, StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
     private static string ExtractFormFactor(string text) => new[] { "E-ATX", "SSI-EEB", "Mini-ITX", "mATX", "SFX-L", "SFX", "TFX", "ATX" }.FirstOrDefault(ff => text.Contains(ff, StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
@@ -1129,9 +1156,9 @@ public static class PcCompatibilityValidator
             return false;
         }
         var watts = ParseWatts(psu.Wattage);
-        if (watts < 350)
+        if (watts < 250)
         {
-            message = $"Несовместимость: мощность БП {psu.Wattage} недостаточна для сборки АРМ (минимум 350 Вт).";
+            message = $"Несовместимость: мощность БП {psu.Wattage} явно недостаточна для настольной сборки (минимум 250 Вт).";
             return false;
         }
         message = "Комплектующие совместимы.";

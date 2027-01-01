@@ -483,16 +483,19 @@ public partial class InventoryDashboardViewModel
     public ObservableCollection<ComponentUnitItem> AvailableKeyboardUnits { get; } = [];
     public ObservableCollection<ComponentUnitItem> ReplacementCandidateUnits { get; } = [];
 
-    public ComponentUnitItem? SelectedAssemblyBoardUnit { get => _selectedAssemblyBoardUnit; set => SetProperty(ref _selectedAssemblyBoardUnit, value); }
-    public ComponentUnitItem? SelectedAssemblyCpuUnit { get => _selectedAssemblyCpuUnit; set => SetProperty(ref _selectedAssemblyCpuUnit, value); }
-    public ComponentUnitItem? SelectedAssemblyRamUnit { get => _selectedAssemblyRamUnit; set => SetProperty(ref _selectedAssemblyRamUnit, value); }
-    public ComponentUnitItem? SelectedAssemblyStorageUnit { get => _selectedAssemblyStorageUnit; set => SetProperty(ref _selectedAssemblyStorageUnit, value); }
-    public ComponentUnitItem? SelectedAssemblyGpuUnit { get => _selectedAssemblyGpuUnit; set => SetProperty(ref _selectedAssemblyGpuUnit, value); }
-    public ComponentUnitItem? SelectedAssemblyMonitorUnit { get => _selectedAssemblyMonitorUnit; set => SetProperty(ref _selectedAssemblyMonitorUnit, value); }
-    public ComponentUnitItem? SelectedAssemblyPsuUnit { get => _selectedAssemblyPsuUnit; set => SetProperty(ref _selectedAssemblyPsuUnit, value); }
-    public ComponentUnitItem? SelectedAssemblyOsUnit { get => _selectedAssemblyOsUnit; set => SetProperty(ref _selectedAssemblyOsUnit, value); }
-    public ComponentUnitItem? SelectedAssemblyMouseUnit { get => _selectedAssemblyMouseUnit; set => SetProperty(ref _selectedAssemblyMouseUnit, value); }
-    public ComponentUnitItem? SelectedAssemblyKeyboardUnit { get => _selectedAssemblyKeyboardUnit; set => SetProperty(ref _selectedAssemblyKeyboardUnit, value); }
+    public ComponentUnitItem? SelectedAssemblyBoardUnit { get => _selectedAssemblyBoardUnit; set { if (IsAvailableSelection(value, AvailableBoardUnits)) SetProperty(ref _selectedAssemblyBoardUnit, value); } }
+    public ComponentUnitItem? SelectedAssemblyCpuUnit { get => _selectedAssemblyCpuUnit; set { if (IsAvailableSelection(value, AvailableCpuUnits)) SetProperty(ref _selectedAssemblyCpuUnit, value); } }
+    public ComponentUnitItem? SelectedAssemblyRamUnit { get => _selectedAssemblyRamUnit; set { if (IsAvailableSelection(value, AvailableRamUnits)) SetProperty(ref _selectedAssemblyRamUnit, value); } }
+    public ComponentUnitItem? SelectedAssemblyStorageUnit { get => _selectedAssemblyStorageUnit; set { if (IsAvailableSelection(value, AvailableStorageUnits)) SetProperty(ref _selectedAssemblyStorageUnit, value); } }
+    public ComponentUnitItem? SelectedAssemblyGpuUnit { get => _selectedAssemblyGpuUnit; set { if (IsAvailableSelection(value, AvailableGpuUnits)) SetProperty(ref _selectedAssemblyGpuUnit, value); } }
+    public ComponentUnitItem? SelectedAssemblyMonitorUnit { get => _selectedAssemblyMonitorUnit; set { if (IsAvailableSelection(value, AvailableMonitorUnits)) SetProperty(ref _selectedAssemblyMonitorUnit, value); } }
+    public ComponentUnitItem? SelectedAssemblyPsuUnit { get => _selectedAssemblyPsuUnit; set { if (IsAvailableSelection(value, AvailablePsuUnits)) SetProperty(ref _selectedAssemblyPsuUnit, value); } }
+    public ComponentUnitItem? SelectedAssemblyOsUnit { get => _selectedAssemblyOsUnit; set { if (IsAvailableSelection(value, AvailableOsUnits)) SetProperty(ref _selectedAssemblyOsUnit, value); } }
+    public ComponentUnitItem? SelectedAssemblyMouseUnit { get => _selectedAssemblyMouseUnit; set { if (IsAvailableSelection(value, AvailableMouseUnits)) SetProperty(ref _selectedAssemblyMouseUnit, value); } }
+    public ComponentUnitItem? SelectedAssemblyKeyboardUnit { get => _selectedAssemblyKeyboardUnit; set { if (IsAvailableSelection(value, AvailableKeyboardUnits)) SetProperty(ref _selectedAssemblyKeyboardUnit, value); } }
+
+    private static bool IsAvailableSelection(ComponentUnitItem? unit, ObservableCollection<ComponentUnitItem> options) =>
+        unit is null || (unit.IsFree && options.Contains(unit));
 
     public bool IsReplaceOverlayOpen { get => _isReplaceOverlayOpen; set => SetProperty(ref _isReplaceOverlayOpen, value); }
     public string ReplacePassword { get => _replacePassword; set => SetProperty(ref _replacePassword, value); }
@@ -535,9 +538,13 @@ public partial class InventoryDashboardViewModel
             .Where(u => u.IsFree);
     }
 
-    private void SyncPicker(ObservableCollection<ComponentUnitItem> target, DocumentComponentEntry? component, Action<ComponentUnitItem?> setter)
+    private void SyncPicker(
+        ObservableCollection<ComponentUnitItem> target,
+        DocumentComponentEntry? component,
+        ComponentUnitItem? selected,
+        HashSet<string> usedInventories,
+        Action<ComponentUnitItem?> setter)
     {
-        var prev = target.FirstOrDefault();
         target.Clear();
         if (component is null)
         {
@@ -545,11 +552,18 @@ public partial class InventoryDashboardViewModel
             return;
         }
 
-        foreach (var freeUnit in FindFreeUnits(component))
+        var candidates = FindFreeUnits(component)
+            .Where(unit => !usedInventories.Contains(unit.InventoryNumber))
+            .ToList();
+        foreach (var freeUnit in candidates)
             target.Add(freeUnit);
 
-        var next = (prev is not null && target.Contains(prev)) ? prev : target.FirstOrDefault();
+        var next = selected is not null && candidates.Contains(selected)
+            ? selected
+            : candidates.FirstOrDefault();
         setter(next);
+        if (next is not null)
+            usedInventories.Add(next.InventoryNumber);
     }
 
     private void SyncSlotUnits(AssemblySlotItem slot, HashSet<string> usedInventories)
@@ -613,32 +627,27 @@ public partial class InventoryDashboardViewModel
         try
         {
             RefreshDocumentComponentAvailability();
-            SyncPicker(AvailableBoardUnits, AssemblyBoard, u => SelectedAssemblyBoardUnit = u);
-            SyncPicker(AvailableCpuUnits, AssemblyCpu, u => SelectedAssemblyCpuUnit = u);
-            SyncPicker(AvailableRamUnits, AssemblyRam, u => SelectedAssemblyRamUnit = u);
-            SyncPicker(AvailableStorageUnits, AssemblyStorage, u => SelectedAssemblyStorageUnit = u);
-            SyncPicker(AvailableGpuUnits, AssemblyGpu, u => SelectedAssemblyGpuUnit = u);
-            SyncPicker(AvailableMonitorUnits, AssemblyMonitor, u => SelectedAssemblyMonitorUnit = u);
-            SyncPicker(AvailablePsuUnits, AssemblyPsu, u => SelectedAssemblyPsuUnit = u);
-            SyncPicker(AvailableOsUnits, AssemblyOs, u => SelectedAssemblyOsUnit = u);
-            SyncPicker(AvailableMouseUnits, AssemblyMouse, u => SelectedAssemblyMouseUnit = u);
-            SyncPicker(AvailableKeyboardUnits, AssemblyKeyboard, u => SelectedAssemblyKeyboardUnit = u);
+            var usedInventories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            SyncPicker(AvailableBoardUnits, AssemblyBoard, SelectedAssemblyBoardUnit, usedInventories, u => SelectedAssemblyBoardUnit = u);
+            SyncPicker(AvailableCpuUnits, AssemblyCpu, SelectedAssemblyCpuUnit, usedInventories, u => SelectedAssemblyCpuUnit = u);
+            SyncPicker(AvailablePsuUnits, AssemblyPsu, SelectedAssemblyPsuUnit, usedInventories, u => SelectedAssemblyPsuUnit = u);
+            SyncPicker(AvailableOsUnits, AssemblyOs, SelectedAssemblyOsUnit, usedInventories, u => SelectedAssemblyOsUnit = u);
+            SyncPicker(AvailableMouseUnits, AssemblyMouse, SelectedAssemblyMouseUnit, usedInventories, u => SelectedAssemblyMouseUnit = u);
+            SyncPicker(AvailableKeyboardUnits, AssemblyKeyboard, SelectedAssemblyKeyboardUnit, usedInventories, u => SelectedAssemblyKeyboardUnit = u);
 
-            var usedRam = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            SyncPicker(AvailableRamUnits, AssemblyRam, SelectedAssemblyRamUnit, new HashSet<string>(StringComparer.OrdinalIgnoreCase), u => SelectedAssemblyRamUnit = u);
+            SyncPicker(AvailableStorageUnits, AssemblyStorage, SelectedAssemblyStorageUnit, new HashSet<string>(StringComparer.OrdinalIgnoreCase), u => SelectedAssemblyStorageUnit = u);
+            SyncPicker(AvailableGpuUnits, AssemblyGpu, SelectedAssemblyGpuUnit, new HashSet<string>(StringComparer.OrdinalIgnoreCase), u => SelectedAssemblyGpuUnit = u);
+            SyncPicker(AvailableMonitorUnits, AssemblyMonitor, SelectedAssemblyMonitorUnit, new HashSet<string>(StringComparer.OrdinalIgnoreCase), u => SelectedAssemblyMonitorUnit = u);
+
             foreach (var slot in AssemblyRamSlots)
-                SyncSlotUnits(slot, usedRam);
-
-            var usedStorage = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                SyncSlotUnits(slot, usedInventories);
             foreach (var slot in AssemblyStorageSlots)
-                SyncSlotUnits(slot, usedStorage);
-
-            var usedGpu = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                SyncSlotUnits(slot, usedInventories);
             foreach (var slot in AssemblyGpuSlots)
-                SyncSlotUnits(slot, usedGpu);
-
-            var usedMonitor = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                SyncSlotUnits(slot, usedInventories);
             foreach (var portSlot in AssemblyGpuPortSlots)
-                SyncPortMonitorUnits(portSlot, usedMonitor);
+                SyncPortMonitorUnits(portSlot, usedInventories);
         }
         finally
         {
@@ -1298,7 +1307,6 @@ public partial class InventoryDashboardViewModel
 
         if (group.IsPcAssembly)
         {
-            RefreshPcAssemblyCatalogFromDocuments();
             var activeRams = GetSelectedAssemblyRams();
             var activeStorages = GetSelectedAssemblyStorages();
             var storageSlotInterfaces = GetSelectedAssemblyStorageSlotInterfaces();

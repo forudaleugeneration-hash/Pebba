@@ -63,6 +63,7 @@ public sealed class AssemblySlotItem : ViewModelBase
         get => _selectedUnit;
         set
         {
+            if (value is not null && (!value.IsFree || !AvailableUnits.Contains(value))) return;
             if (!SetProperty(ref _selectedUnit, value)) return;
             _onUnitChanged?.Invoke();
         }
@@ -146,6 +147,7 @@ public sealed class GpuPortMonitorSlotItem : ViewModelBase
         get => _selectedUnit;
         set
         {
+            if (value is not null && (!value.IsFree || !AvailableUnits.Contains(value))) return;
             if (!SetProperty(ref _selectedUnit, value)) return;
             _onUnitChanged?.Invoke();
         }
@@ -1183,8 +1185,8 @@ public partial class InventoryDashboardViewModel
         "MOT" =>
         [
             CreateCombo("platform", "Платформа", true, false, "--- Intel ---", "Intel", "--- AMD ---", "AMD"),
-            CreateCombo("socket", "Сокет", true, false, "--- Intel ---", "LGA775", "LGA1156", "LGA1155", "LGA1150", "LGA1151", "LGA1200", "LGA1700", "LGA1851", "--- AMD ---", "AM2+", "AM3", "AM3+", "FM1", "FM2+", "AM4", "AM5"),
-            CreateCombo("chipset", "Чипсет", true, false, "--- Intel ---", "G31", "P35", "P45", "H61", "B75", "Z77", "H81", "B85", "Z97", "H110", "B250", "Z370", "H410", "B460", "H510", "H610", "B660", "Z690", "B760", "Z790", "B860", "Z890", "--- AMD ---", "760G", "970", "990FX", "A320", "B350", "B450", "X470", "B550", "X570", "A620", "B650", "X670", "B850", "X870"),
+            CreateCombo("socket", "Сокет", true, false, "--- Intel ---", "LGA775", "LGA1156", "LGA1155", "LGA1150", "LGA1151", "LGA1151-v2", "LGA2011", "LGA2011-3", "LGA2066", "LGA1200", "LGA1700", "LGA1851", "--- AMD ---", "AM2+", "AM3", "AM3+", "FM1", "FM2", "FM2+", "AM4", "TR4", "sTR4", "sTRX4", "AM5", "sWRX8"),
+            CreateCombo("chipset", "Чипсет", true, false, "--- Intel ---", "G31", "P35", "P45", "G41", "X58", "X79", "H61", "H81", "B85", "H87", "Z87", "B75", "Z77", "Z97", "H110", "B150", "Z170", "B250", "Z270", "H310", "B365", "H410", "B460", "Z490", "H510", "B560", "Z590", "H610", "B660", "H670", "Z690", "B760", "Z790", "H810", "B860", "Z890", "--- AMD ---", "760G", "770", "790FX", "890FX", "970", "990X", "990FX", "A55", "A75", "A88X", "A320", "B350", "X370", "B450", "X470", "A520", "B550", "X570", "A620", "B650", "B650E", "X670", "X670E", "B840", "B850", "X870", "X870E"),
             CreateCombo("formFactor", "Форм-фактор", true, false, "ATX", "mATX", "Mini-ITX", "E-ATX", "SSI-EEB"),
             CreateCombo("memorySlots", "Слотов ОЗУ", true, false, "1 слот", "2 слота", "4 слота", "6 слотов", "8 слотов"),
             CreateCombo("ddr", "Тип памяти DDR", true, false, "DDR2", "DDR3", "DDR4", "DDR5"),
@@ -1192,21 +1194,23 @@ public partial class InventoryDashboardViewModel
             CreateCombo("pciSlots", "Слоты расширения PCI / PCIe", true, true, true,
                 "--- PCI Express ---", "PCIe 5.0 x16", "PCIe 4.0 x16", "PCIe 4.0 x8", "PCIe 4.0 x4", "PCIe 3.0 x16", "PCIe 3.0 x4", "PCIe 3.0 x1", "PCIe 2.0 x1",
                 "--- Устаревшие ---", "PCI", "AGP 8x"),
-            CreateCombo("network", "Сеть и беспроводная связь", true, false, "1GbE LAN", "2.5GbE LAN", "10GbE LAN", "Wi-Fi 6 / BT", "Wi-Fi 7 / BT"),
-            CreateCombo("bios", "Тип BIOS / сигналов ошибок", true, false, "AMI", "Award", "Phoenix", "UEFI AMI", "UEFI CSM"),
+            CreateCombo("network", "Сеть и беспроводная связь", true, false, "100MbE LAN", "1GbE LAN", "2.5GbE LAN", "5GbE LAN", "10GbE LAN", "Wi-Fi 4 / BT", "Wi-Fi 5 / BT", "Wi-Fi 6 / BT", "Wi-Fi 6E / BT", "Wi-Fi 7 / BT"),
+            CreateCombo("bios", "Тип BIOS / сигналов ошибок", true, false, "AMI", "Award", "Phoenix", "UEFI AMI", "UEFI CSM", "UEFI Insyde", "UEFI Phoenix"),
+            CreateCombo("releaseYear", "Год выпуска", true, false, "1999", "2004", "2007", "2011", "2013", "2016", "2019", "2021", "2022", "2023", "2024", "2025", "2026"),
             CreateFreeText("customName", "Название (необязательное)")
         ],
         "CPU" =>
         [
             CreateCombo("vendor", "Производитель", true, false, "--- Intel ---", "Intel", "--- AMD ---", "AMD"),
             CreateCombo("architecture", "Архитектура", true, false, "x86_64 (AMD64)", "ARM64 (AArch64)", "x86 (IA-32)", "RISC-V", "PowerPC", "SPARC", "MIPS", "Elbrus / VLIW"),
-            CreateCombo("line", "Линейка", true, false, "--- Intel ---", "Core 2", "Nehalem", "Core i3", "Core i5", "Core i7", "Core i9", "Core Ultra 200S", "Xeon", "--- AMD ---", "Athlon", "Phenom II", "FX", "A-Series", "Ryzen 1000", "Ryzen 2000", "Ryzen 3000", "Ryzen 4000", "Ryzen 5000", "Threadripper", "Ryzen 7000", "Ryzen 8000", "Ryzen 9000", "EPYC"),
-            CreateCombo("socket", "Сокет", true, false, "--- Intel ---", "LGA775", "LGA1156", "LGA1155", "LGA1150", "LGA1151", "LGA1200", "LGA1700", "LGA1851", "--- AMD ---", "AM2+", "AM3", "AM3+", "FM1", "FM2+", "AM4", "TR4", "AM5"),
-            CreateCombo("cores", "Ядра / потоки", true, false, "2/2", "4/4", "4/8", "6/6", "6/12", "8/8", "8/16", "12/20", "16/24", "24/24", "32/64"),
+            CreateCombo("line", "Линейка", true, false, "--- Intel ---", "Pentium 4", "Core 2", "Nehalem", "Sandy Bridge", "Core i3", "Core i5", "Core i7", "Core i9", "Xeon", "Core Ultra 100", "Core Ultra 200S", "--- AMD ---", "Athlon", "Athlon II", "Phenom", "Phenom II", "FX", "A-Series", "Ryzen 1000", "Ryzen 2000", "Ryzen 3000", "Ryzen 4000", "Ryzen 5000", "Threadripper", "Ryzen 7000", "Ryzen 8000", "Ryzen 9000", "EPYC"),
+            CreateCombo("socket", "Сокет", true, false, "--- Intel ---", "LGA775", "LGA1156", "LGA1155", "LGA1150", "LGA1151", "LGA1151-v2", "LGA2011", "LGA2011-3", "LGA2066", "LGA1200", "LGA1700", "LGA1851", "--- AMD ---", "AM2+", "AM3", "AM3+", "FM1", "FM2", "FM2+", "AM4", "TR4", "sTR4", "sTRX4", "AM5", "sWRX8"),
+            CreateCombo("cores", "Ядра / потоки", true, false, "1/1", "2/2", "2/4", "4/4", "4/8", "6/6", "6/12", "8/8", "8/16", "10/20", "12/12", "12/24", "16/16", "16/32", "24/48", "32/64", "64/128", "96/192"),
             CreateCombo("chipsets", "Поддерживаемые чипсеты", true, true, false, "--- Intel ---", "G31", "G41", "P35", "P45", "X38", "X48", "H61", "B75", "Z68", "Z77", "H81", "B85", "Z97", "H110", "B150", "Z170", "B250", "Z270", "H310", "B365", "Z390", "H410", "B460", "Z490", "B560", "Z590", "H610", "B660", "Z690", "B760", "Z790", "H810", "B860", "Z890", "--- AMD ---", "770", "790FX", "970", "990FX", "A55", "A75", "A88X", "A320", "B350", "X370", "B450", "X470", "A520", "B550", "X570", "X399", "TRX40", "WRX80", "A620", "B650", "B650E", "X670", "X670E", "B840", "B850", "X870", "X870E"),
-            CreateCombo("igpu", "Встроенная графика", true, false, "Есть (iGPU)", "Нет (F-серия)"),
+            CreateCombo("igpu", "Встроенная графика", true, false, "Нет", "Есть (iGPU)", "Есть (Radeon Graphics)", "Нет (F-серия)", "Нет (X-серия)", "Есть (Intel Arc Graphics)"),
             CreateSlider("clock", "Тактовая частота", 1.6, 6.2, 0.1, 3.6, "ГГц", isDecimal: true),
-            CreateSlider("tdp", "Теплопакет (TDP)", 35, 350, 5, 65, "Вт")
+            CreateSlider("tdp", "Теплопакет (TDP)", 35, 350, 5, 65, "Вт"),
+            CreateCombo("releaseYear", "Год выпуска", true, false, "1999", "2004", "2006", "2008", "2011", "2013", "2016", "2019", "2021", "2022", "2023", "2024", "2025", "2026")
         ],
         "GPU" =>
         [
@@ -1218,61 +1222,66 @@ public partial class InventoryDashboardViewModel
             CreateCombo("pciInterface", "Интерфейс подключения (PCI / PCIe)", true, false,
                 "--- PCI Express ---", "PCIe 5.0 x16", "PCIe 5.0 x8", "PCIe 4.0 x16", "PCIe 4.0 x8", "PCIe 4.0 x4", "PCIe 3.0 x16", "PCIe 3.0 x8", "PCIe 3.0 x4", "PCIe 2.0 x16", "PCIe 1.0 x16", "PCIe x1",
                 "--- Устаревшие ---", "AGP 8x", "PCI"),
-            CreateCombo("vram", "Объём памяти", true, false, "256 МБ", "512 МБ", "1 ГБ", "2 ГБ", "3 ГБ", "4 ГБ", "6 ГБ", "8 ГБ", "10 ГБ", "12 ГБ", "16 ГБ", "20 ГБ", "24 ГБ", "32 ГБ"),
-            CreateCombo("vramType", "Тип видеопамяти", true, false, "GDDR5", "GDDR6", "GDDR6X", "GDDR7", "HBM2e"),
+            CreateCombo("vram", "Объём памяти", true, false, "128 МБ", "256 МБ", "512 МБ", "1 ГБ", "2 ГБ", "3 ГБ", "4 ГБ", "6 ГБ", "8 ГБ", "10 ГБ", "12 ГБ", "16 ГБ", "20 ГБ", "24 ГБ", "32 ГБ", "48 ГБ"),
+            CreateCombo("vramType", "Тип видеопамяти", true, false, "SDRAM", "DDR2", "GDDR3", "GDDR4", "GDDR5", "GDDR5X", "GDDR6", "GDDR6X", "GDDR7", "HBM", "HBM2", "HBM2e"),
             CreateCombo("busWidth", "Разрядность шины", true, false, "64-bit", "128-bit", "192-bit", "256-bit", "384-bit", "512-bit"),
             CreateCombo("ports", "Видеоразъёмы (кол-во в списке)", true, true, true, "HDMI", "HDMI 2.1", "DisplayPort", "DP 2.1", "Mini-DP", "USB-C", "DVI", "VGA"),
-            CreateCombo("requiredPsu", "Необходимая мощность БП", true, false, "250 Вт", "300 Вт", "350 Вт", "400 Вт", "450 Вт", "500 Вт", "550 Вт", "600 Вт", "650 Вт", "700 Вт", "750 Вт", "850 Вт", "1000 Вт", "1200 Вт")
+            CreateCombo("requiredPsu", "Необходимая мощность БП", true, false, "200 Вт", "250 Вт", "300 Вт", "350 Вт", "400 Вт", "450 Вт", "500 Вт", "550 Вт", "600 Вт", "650 Вт", "700 Вт", "750 Вт", "850 Вт", "1000 Вт", "1200 Вт"),
+            CreateCombo("releaseYear", "Год выпуска", true, false, "1999", "2001", "2006", "2010", "2013", "2016", "2019", "2021", "2022", "2023", "2024", "2025", "2026")
         ],
         "RAM" =>
         [
-            CreateCombo("brand", "Производитель", true, false, "Kingston", "Samsung", "Corsair", "Crucial", "G.Skill", "ADATA"),
-            CreateCombo("line", "Линейка", true, false, "--- Kingston ---", "ValueRAM", "HyperX", "Fury", "Fury Beast", "Fury Renegade", "--- Samsung ---", "Original", "--- Corsair ---", "Vengeance LPX", "Vengeance", "Dominator", "--- Crucial ---", "Ballistix", "Classic", "Pro", "--- G.Skill ---", "Ripjaws", "Trident Z", "Trident Z5"),
+            CreateCombo("brand", "Производитель", true, false, "Kingston", "Samsung", "Corsair", "Crucial", "G.Skill", "ADATA", "TeamGroup", "Patriot", "Hynix", "Micron"),
+            CreateCombo("line", "Линейка", true, false, "--- Kingston ---", "ValueRAM", "HyperX", "Fury", "Fury Beast", "Fury Renegade", "--- Samsung ---", "Original", "--- Corsair ---", "Vengeance LPX", "Vengeance", "Dominator", "--- Crucial ---", "Ballistix", "Classic", "Pro", "--- G.Skill ---", "Ripjaws", "Trident Z", "Trident Z5", "--- ADATA ---", "Premier", "XPG", "--- TeamGroup ---", "Elite", "T-Create"),
             CreateCombo("ddr", "Тип памяти", true, false, "DDR2", "DDR3", "DDR4", "DDR5"),
             CreateCombo("formFactor", "Форм-фактор", true, false, "DIMM (ПК)", "SO-DIMM (ноутбук/неттоп)"),
-            CreateCombo("ecc", "Поддержка ECC", true, false, "Non-ECC", "ECC Unbuffered", "ECC Registered"),
-            CreateCombo("capacity", "Объём", true, false, "512 МБ", "1 ГБ", "2 ГБ", "4 ГБ", "8 ГБ", "16 ГБ", "32 ГБ", "64 ГБ", "128 ГБ"),
+            CreateCombo("ecc", "Поддержка ECC", true, false, "Non-ECC", "ECC Unbuffered", "ECC Registered", "ECC Load Reduced", "ECC Buffered"),
+            CreateCombo("capacity", "Объём", true, false, "128 МБ", "256 МБ", "512 МБ", "1 ГБ", "2 ГБ", "4 ГБ", "8 ГБ", "16 ГБ", "32 ГБ", "64 ГБ", "128 ГБ"),
             CreateSlider("freqMin", "Частота от", 667, 8400, 100, 2400, "МГц"),
-            CreateSlider("freqMax", "Частота до", 667, 8400, 100, 3200, "МГц")
+            CreateSlider("freqMax", "Частота до", 667, 8400, 100, 3200, "МГц"),
+            CreateCombo("releaseYear", "Год выпуска", true, false, "1999", "2003", "2007", "2011", "2014", "2017", "2020", "2021", "2022", "2023", "2024", "2025", "2026")
         ],
         "STO" =>
         [
-            CreateCombo("brand", "Производитель", true, false, "Samsung", "Kingston", "WD", "Seagate", "Crucial", "ADATA / XPG"),
-            CreateCombo("line", "Линейка / серия", true, false, "--- Samsung ---", "860 EVO", "870 EVO", "970 EVO Plus", "980 PRO", "990 PRO", "--- Kingston ---", "A400", "NV2", "NV3", "KC3000", "Fury Renegade", "--- WD ---", "Blue", "Black", "WD_BLACK SN770", "WD_BLACK SN850X", "--- Seagate ---", "Barracuda", "IronWolf", "FireCuda 530", "--- Crucial ---", "MX500", "P3 Plus", "T500"),
+            CreateCombo("brand", "Производитель", true, false, "Samsung", "Kingston", "WD", "Seagate", "Crucial", "ADATA / XPG", "Toshiba", "SanDisk", "Kioxia", "Intel", "Hiksemi"),
+            CreateCombo("line", "Линейка / серия", true, false, "--- Samsung ---", "860 EVO", "870 EVO", "970 EVO Plus", "980 PRO", "990 EVO", "990 PRO", "PM981", "--- Kingston ---", "A400", "NV1", "NV2", "NV3", "KC3000", "Fury Renegade", "--- WD ---", "Blue", "Black", "Green", "WD_BLACK SN770", "WD_BLACK SN850X", "--- Seagate ---", "Barracuda", "IronWolf", "FireCuda 530", "--- Crucial ---", "MX500", "P3", "P3 Plus", "P5 Plus", "T500", "--- Toshiba/Kioxia ---", "P300", "EXCERIA", "EXCERIA PLUS"),
             CreateCombo("type", "Тип", true, false, "SSD", "HDD"),
-            CreateCombo("iface", "Форм-фактор и интерфейс", true, false, "3.5\" / 2.5\" SATA III", "2.5\" SATA III", "M.2 SATA", "M.2 NVMe PCIe 3.0 / 4.0", "M.2 NVMe PCIe 4.0", "M.2 NVMe PCIe 4.0 / 5.0", "U.2 / U.3 NVMe"),
+            CreateCombo("iface", "Форм-фактор и интерфейс", true, false, "3.5\" SATA II", "3.5\" SATA III", "2.5\" SATA III", "mSATA", "M.2 SATA", "M.2 NVMe PCIe 2.0", "M.2 NVMe PCIe 3.0", "M.2 NVMe PCIe 4.0", "M.2 NVMe PCIe 5.0", "M.2 NVMe PCIe 3.0 / 4.0", "M.2 NVMe PCIe 4.0 / 5.0", "U.2 / U.3 NVMe"),
             CreateCombo("dramCache", "DRAM-буфер", true, false, "Есть DRAM", "HMB (без DRAM)", "Нет"),
             CreateSlider("capacity", "Объём накопителя", 128, 24576, 128, 512, "ГБ"),
             CreateSlider("speed", "Скорость", 80, 14500, 100, 550, "МБ/с"),
-            CreateSlider("tbw", "Ресурс записи (TBW)", 40, 5000, 20, 300, "ТБ")
+            CreateSlider("tbw", "Ресурс записи (TBW)", 40, 5000, 20, 300, "ТБ"),
+            CreateCombo("releaseYear", "Год выпуска", true, false, "2003", "2007", "2011", "2014", "2016", "2018", "2020", "2021", "2022", "2023", "2024", "2025", "2026")
         ],
         "PSU" =>
         [
-            CreateCombo("brand", "Производитель", true, false, "Seasonic", "Corsair", "be quiet!", "Chieftec", "DeepCool", "Cooler Master", "FSP"),
-            CreateCombo("series", "Серия / линейка", true, false, "Focus GX", "RMx", "RMe", "Pure Power", "Straight Power", "Hydro K Pro", "MWE Gold"),
+            CreateCombo("brand", "Производитель", true, false, "Seasonic", "Corsair", "be quiet!", "Chieftec", "DeepCool", "Cooler Master", "FSP", "Thermaltake", "Zalman", "EVGA", "Gigabyte", "MSI"),
+            CreateCombo("series", "Серия / линейка", true, false, "Focus GX", "RMx", "RMe", "Pure Power", "Straight Power", "Hydro K Pro", "MWE Bronze", "MWE Gold", "GX", "TX", "Prime", "Smart", "Toughpower"),
             CreateCombo("formFactor", "Форм-фактор", true, false, "ATX", "SFX", "SFX-L", "TFX"),
             CreateCombo("atxStandard", "Стандарт питания", true, false, "ATX 2.x", "ATX 3.0 / PCIe 5.0", "ATX 3.1 / PCIe 5.1", "ATX12VO"),
             CreateCombo("modularity", "Кабели / модульность", true, false, "Немодульный", "Полумодульный", "Полностью модульный"),
-            CreateCombo("watts", "Мощность", true, false, "300 Вт", "350 Вт", "450 Вт", "500 Вт", "550 Вт", "600 Вт", "650 Вт", "700 Вт", "750 Вт", "850 Вт", "1000 Вт", "1200 Вт"),
-            CreateCombo("cert", "Сертификат", true, false, "Без сертификата", "80+ White", "80+ Bronze", "80+ Gold", "80+ Platinum", "80+ Titanium")
+            CreateCombo("watts", "Мощность", true, false, "200 Вт", "250 Вт", "300 Вт", "350 Вт", "400 Вт", "450 Вт", "500 Вт", "550 Вт", "600 Вт", "650 Вт", "700 Вт", "750 Вт", "850 Вт", "1000 Вт", "1200 Вт", "1300 Вт", "1600 Вт"),
+            CreateCombo("cert", "Сертификат", true, false, "Без сертификата", "80+ White", "80+ Bronze", "80+ Silver", "80+ Gold", "80+ Platinum", "80+ Titanium"),
+            CreateCombo("releaseYear", "Год выпуска", true, false, "1999", "2004", "2008", "2012", "2016", "2019", "2021", "2022", "2023", "2024", "2025", "2026")
         ],
         "MON" =>
         [
             CreateCombo("brand", "Производитель", true, false, "ASUS", "LG", "Samsung", "Dell", "Acer", "AOC", "MSI", "BenQ", "Philips", "Gigabyte"),
             CreateCombo("series", "Серия", true, false, "ProArt", "ROG Strix", "UltraSharp", "P-Series", "ViewFinity", "PD", "Brilliance"),
-            CreateCombo("diag", "Диагональ", true, false, "19\"", "21.5\"", "22\"", "24\"", "27\"", "32\"", "34\"", "38\"", "45\"", "49\""),
+            CreateCombo("diag", "Диагональ", true, false, "15\"", "17\"", "19\"", "20\"", "21.5\"", "22\"", "24\"", "25\"", "27\"", "28\"", "32\"", "34\"", "38\"", "40\"", "43\"", "45\"", "49\""),
             CreateCombo("aspect", "Соотношение сторон", true, false, "4:3", "5:4", "16:9", "16:10", "21:9", "32:9"),
-            CreateCombo("res", "Разрешение", true, false, "1280x1024", "1920x1080", "1920x1200", "2560x1440", "3440x1440", "3840x2160"),
-            CreateCombo("panel", "Тип матрицы", true, false, "TN", "VA", "IPS", "Fast IPS", "Mini-LED", "QD-OLED", "WOLED"),
-            CreateCombo("hz", "Частота обновления", true, false, "60 Гц", "75 Гц", "100 Гц", "120 Гц", "144 Гц", "165 Гц", "180 Гц", "240 Гц"),
+            CreateCombo("res", "Разрешение", true, false, "1024x768", "1280x1024", "1366x768", "1920x1080", "1920x1200", "2560x1080", "2560x1440", "3440x1440", "3840x2160", "5120x1440", "7680x4320"),
+            CreateCombo("panel", "Тип матрицы", true, false, "TN", "VA", "PVA", "IPS", "Fast IPS", "Nano IPS", "AHVA", "PLS", "Mini-LED", "QD-OLED", "WOLED"),
+            CreateCombo("hz", "Частота обновления", true, false, "50 Гц", "60 Гц", "75 Гц", "100 Гц", "120 Гц", "144 Гц", "165 Гц", "180 Гц", "240 Гц", "360 Гц"),
             CreateCombo("ergonomics", "Регулировка / крепление", true, false, "Наклон", "Поворот + высота + VESA", "VESA-кронштейн"),
             CreateCombo("ports", "Видеоразъёмы (кол-во в списке)", true, true, true, "VGA", "DVI", "HDMI", "HDMI 2.1", "DisplayPort", "DP 2.1", "Mini-DP", "USB-C", "Thunderbolt"),
+            CreateCombo("releaseYear", "Год выпуска", true, false, "2004", "2008", "2012", "2016", "2019", "2021", "2022", "2023", "2024", "2025", "2026"),
             CreateFreeText("customName", "Название (необязательное)")
         ],
         "OS" =>
         [
             CreateCombo("osFamily", "Семейство / Дистрибутив", true, false, "--- Windows ---", "Windows", "--- Linux ---", "Astra Linux", "Ubuntu", "Debian", "RED OS", "Alt Linux", "--- Apple / BSD ---", "macOS", "FreeBSD"),
-            CreateCombo("edition", "Редакция / Версия (2007–2025)", true, false, GetAllOsEditions().ToArray()),
+            CreateCombo("edition", "Редакция / Версия (1999–2026)", true, false, GetAllOsEditions().ToArray()),
             CreateCombo("branch", "Ветка / Редакция", true, false, "Home", "Pro", "Enterprise", "LTSC / LTS", "Server", "Special Edition"),
             CreateCombo("arch", "Разрядность / Архитектура", true, false, "64-bit", "32-bit", "ARM64"),
             CreateCombo("build", "Сборка / Кодовое слово", true, false, GetAllOsBuilds().ToArray()),
@@ -1448,14 +1457,14 @@ public partial class InventoryDashboardViewModel
 
     private static IReadOnlyList<string> GetOsEditionOptions(string family) => family switch
     {
-        "Windows" => ["--- Клиентские (2007–2025) ---", "Windows Vista", "Windows 7", "Windows 8", "Windows 8.1", "Windows 10", "Windows 11", "--- Серверные (2008–2025) ---", "Windows Server 2008", "Windows Server 2008 R2", "Windows Server 2012", "Windows Server 2012 R2", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022", "Windows Server 2025"],
-        "Astra Linux" => ["Special Edition (Смоленск / Воронеж / Орёл x86_64)", "Special Edition (Ленинград / ARM)", "Common Edition (Орёл)"],
-        "Ubuntu" => ["18.04 LTS (2018)", "20.04 LTS (2020)", "22.04 LTS (2022)", "24.04 LTS (2024)", "25.04 (2025)", "25.10 (2025)"],
-        "Debian" => ["10 (2019)", "11 (2021)", "12 (2023)", "13 (2025)"],
-        "RED OS" => ["РЕД ОС 7.3 (2021)", "РЕД ОС 8 (2024)"],
-        "Alt Linux" => ["Альт Рабочая станция 8 / 9 / 10 / 11 (2016–2025)", "Альт Сервер 8 / 9 / 10 / 11 (2016–2025)", "Альт СП (ФСТЭК)"],
-        "macOS" => ["macOS 13 (2022)", "macOS 14 (2023)", "macOS 15 (2024)", "macOS 26 (2025)"],
-        "FreeBSD" => ["12.x (2018)", "13.x (2021)", "14.x (2023–2025)"],
+        "Windows" => ["--- Клиентские (2000–2026) ---", "Windows 2000", "Windows XP", "Windows Vista", "Windows 7", "Windows 8", "Windows 8.1", "Windows 10", "Windows 11", "--- Серверные (2003–2026) ---", "Windows Server 2003", "Windows Server 2008", "Windows Server 2008 R2", "Windows Server 2012", "Windows Server 2012 R2", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022", "Windows Server 2025"],
+        "Astra Linux" => ["Common Edition (Смоленск)", "Common Edition (Орёл)", "Special Edition (Смоленск / Воронеж / Орёл x86_64)", "Special Edition (Ленинград / ARM)", "Special Edition 1.8", "Special Edition 1.9"],
+        "Ubuntu" => ["14.04 LTS (2014)", "16.04 LTS (2016)", "18.04 LTS (2018)", "20.04 LTS (2020)", "22.04 LTS (2022)", "24.04 LTS (2024)", "25.04 (2025)", "25.10 (2025)", "26.04 LTS (2026)"],
+        "Debian" => ["8 (2015)", "9 (2017)", "10 (2019)", "11 (2021)", "12 (2023)", "13 (2025)"],
+        "RED OS" => ["РЕД ОС 7.2 (2019)", "РЕД ОС 7.3 (2021)", "РЕД ОС 8 (2024)"],
+        "Alt Linux" => ["Альт Рабочая станция 8 / 9 / 10 / 11 / 12 (2016–2026)", "Альт Сервер 8 / 9 / 10 / 11 / 12 (2016–2026)", "Альт СП (ФСТЭК)"],
+        "macOS" => ["Mac OS X 10.6 (2009)", "OS X 10.11 (2015)", "macOS 11 (2020)", "macOS 12 (2021)", "macOS 13 (2022)", "macOS 14 (2023)", "macOS 15 (2024)", "macOS 26 (2025)"],
+        "FreeBSD" => ["11.x (2016)", "12.x (2018)", "13.x (2021)", "14.x (2023–2025)", "15.x (2026)"],
         _ => []
     };
 
@@ -1469,11 +1478,11 @@ public partial class InventoryDashboardViewModel
 
     private static IReadOnlyList<string> GetAllOsEditions() =>
     [
-        "--- Windows (2007–2025) ---", "Windows Vista", "Windows 7", "Windows 8", "Windows 8.1", "Windows 10", "Windows 11",
-        "Windows Server 2016", "Windows Server 2019", "Windows Server 2022", "Windows Server 2025",
-        "--- Linux ---", "Special Edition (Смоленск / Воронеж / Орёл x86_64)", "22.04 LTS (2022)", "24.04 LTS (2024)", "12 (2023)", "13 (2025)",
-        "РЕД ОС 7.3 (2021)", "РЕД ОС 8 (2024)", "Альт Рабочая станция 8 / 9 / 10 / 11 (2016–2025)",
-        "--- macOS / FreeBSD ---", "macOS 14 (2023)", "macOS 15 (2024)", "macOS 26 (2025)", "14.x (2023–2025)"
+        "--- Windows (2000–2026) ---", "Windows 2000", "Windows XP", "Windows Vista", "Windows 7", "Windows 8", "Windows 8.1", "Windows 10", "Windows 11",
+        "Windows Server 2003", "Windows Server 2008", "Windows Server 2012", "Windows Server 2016", "Windows Server 2019", "Windows Server 2022", "Windows Server 2025",
+        "--- Linux ---", "Special Edition (Смоленск / Воронеж / Орёл x86_64)", "18.04 LTS (2018)", "20.04 LTS (2020)", "22.04 LTS (2022)", "24.04 LTS (2024)", "26.04 LTS (2026)", "10 (2015)", "11 (2021)", "12 (2023)", "13 (2025)",
+        "РЕД ОС 7.2 (2019)", "РЕД ОС 7.3 (2021)", "РЕД ОС 8 (2024)", "Альт Рабочая станция 8 / 9 / 10 / 11 / 12 (2016–2026)",
+        "--- macOS / FreeBSD ---", "Mac OS X 10.6 (2009)", "macOS 11 (2020)", "macOS 13 (2022)", "macOS 14 (2023)", "macOS 15 (2024)", "macOS 26 (2025)", "13.x (2021)", "14.x (2023–2025)", "15.x (2026)"
     ];
 
     private static IReadOnlyList<string> GetAllOsBuilds() =>

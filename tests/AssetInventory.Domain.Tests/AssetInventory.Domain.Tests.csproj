@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\AssetInventory.Domain\AssetInventory.Domain.csproj" />
+    <ProjectReference Include="..\..\src\AssetInventory.Desktop\AssetInventory.Desktop.csproj" />
   </ItemGroup>
 
   <ItemGroup>
