@@ -163,7 +163,7 @@
                                                         <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12" Foreground="#55627A" Text="MOT: Плата" />
                                                         <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" PlaceholderText="—"
                                                                   ItemsSource="{Binding Dashboard.DocumentMotherboards}"
-                                                                  SelectedItem="{Binding Dashboard.AssemblyBoard}">
+                                                                  SelectedItem="{Binding Dashboard.AssemblyBoardSelection}">
                                                             <ComboBox.ItemContainerTheme>
                                                                 <ControlTheme TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
                                                                     <Setter Property="IsEnabled" Value="{ReflectionBinding IsSelectable}" />
@@ -181,7 +181,7 @@
                                                         <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12" Foreground="#55627A" Text="CPU: Процессор" />
                                                         <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" PlaceholderText="—"
                                                                   ItemsSource="{Binding Dashboard.DocumentProcessors}"
-                                                                  SelectedItem="{Binding Dashboard.AssemblyCpu}">
+                                                                  SelectedItem="{Binding Dashboard.AssemblyCpuSelection}">
                                                             <ComboBox.ItemContainerTheme>
                                                                 <ControlTheme TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
                                                                     <Setter Property="IsEnabled" Value="{ReflectionBinding IsSelectable}" />
@@ -199,7 +199,7 @@
                                                         <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12" Foreground="#55627A" Text="PSU: Блок питания" />
                                                         <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" PlaceholderText="—"
                                                                   ItemsSource="{Binding Dashboard.DocumentPowerSupplies}"
-                                                                  SelectedItem="{Binding Dashboard.AssemblyPsu}">
+                                                                  SelectedItem="{Binding Dashboard.AssemblyPsuSelection}">
                                                             <ComboBox.ItemContainerTheme>
                                                                 <ControlTheme TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
                                                                     <Setter Property="IsEnabled" Value="{ReflectionBinding IsSelectable}" />
@@ -217,7 +217,7 @@
                                                         <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12" Foreground="#55627A" Text="OS: Система" />
                                                         <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" PlaceholderText="—"
                                                                   ItemsSource="{Binding Dashboard.DocumentOperatingSystems}"
-                                                                  SelectedItem="{Binding Dashboard.AssemblyOs}">
+                                                                  SelectedItem="{Binding Dashboard.AssemblyOsSelection}">
                                                             <ComboBox.ItemContainerTheme>
                                                                 <ControlTheme TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
                                                                     <Setter Property="IsEnabled" Value="{ReflectionBinding IsSelectable}" />
@@ -252,7 +252,7 @@
                                                                         <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
                                                                                                   PlaceholderText="—"
                                                                                   ItemsSource="{Binding Options}"
-                                                                                  SelectedItem="{Binding SelectedComponent}">
+                                                                                                  SelectedItem="{Binding SelectedComponentOption}">
                                                                                             <ComboBox.ItemContainerTheme>
                                                                                                 <ControlTheme TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
                                                                                                     <Setter Property="IsEnabled" Value="{ReflectionBinding IsSelectable}" />
@@ -295,7 +295,7 @@
                                                                         <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
                                                                                   PlaceholderText="—"
                                                                                   ItemsSource="{Binding Options}"
-                                                                                  SelectedItem="{Binding SelectedComponent}">
+                                                                                  SelectedItem="{Binding SelectedComponentOption}">
                                                                             <ComboBox.ItemContainerTheme>
                                                                                 <ControlTheme TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
                                                                                     <Setter Property="IsEnabled" Value="{ReflectionBinding IsSelectable}" />
@@ -338,7 +338,7 @@
                                                                         <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
                                                                                   PlaceholderText="—"
                                                                                   ItemsSource="{Binding Options}"
-                                                                                  SelectedItem="{Binding SelectedComponent}">
+                                                                                  SelectedItem="{Binding SelectedComponentOption}">
                                                                             <ComboBox.ItemContainerTheme>
                                                                                 <ControlTheme TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
                                                                                     <Setter Property="IsEnabled" Value="{ReflectionBinding IsSelectable}" />
@@ -385,7 +385,7 @@
                                                                                 <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
                                                                                           PlaceholderText="—"
                                                                                           ItemsSource="{Binding MonitorOptions}"
-                                                                                          SelectedItem="{Binding SelectedMonitor}">
+                                                                                          SelectedItem="{Binding SelectedMonitorOption}">
                                                                                     <ComboBox.ItemContainerTheme>
                                                                                         <ControlTheme TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
                                                                                             <Setter Property="IsEnabled" Value="{ReflectionBinding IsSelectable}" />
@@ -426,7 +426,7 @@
                                                         <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12" Foreground="#55627A" Text="MOU: Мышь" />
                                                         <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" PlaceholderText="—"
                                                                   ItemsSource="{Binding Dashboard.DocumentMice}"
-                                                                  SelectedItem="{Binding Dashboard.AssemblyMouse}">
+                                                                  SelectedItem="{Binding Dashboard.AssemblyMouseSelection}">
                                                             <ComboBox.ItemContainerTheme>
                                                                 <ControlTheme TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
                                                                     <Setter Property="IsEnabled" Value="{ReflectionBinding IsSelectable}" />
@@ -444,7 +444,7 @@
                                                         <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12" Foreground="#55627A" Text="KEY: Клавиатура" />
                                                         <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" PlaceholderText="—"
                                                                   ItemsSource="{Binding Dashboard.DocumentKeyboards}"
-                                                                  SelectedItem="{Binding Dashboard.AssemblyKeyboard}">
+                                                                  SelectedItem="{Binding Dashboard.AssemblyKeyboardSelection}">
                                                             <ComboBox.ItemContainerTheme>
                                                                 <ControlTheme TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
                                                                     <Setter Property="IsEnabled" Value="{ReflectionBinding IsSelectable}" />

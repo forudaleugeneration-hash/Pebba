@@ -273,6 +273,8 @@ public sealed class DocumentComponentEntry : System.ComponentModel.INotifyProper
     public string Title { get; init; } = string.Empty;
     public string ModelName { get; init; } = string.Empty;
     public int ReleaseYear { get; init; }
+    public int ComponentTypeNumber { get; init; }
+    public int ModelOrderNumber { get; init; }
     public IReadOnlyDictionary<string, string> Criteria { get; init; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     public IReadOnlyDictionary<string, int> VideoPorts { get; init; } = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
     public bool IsClearOption { get; private init; }
