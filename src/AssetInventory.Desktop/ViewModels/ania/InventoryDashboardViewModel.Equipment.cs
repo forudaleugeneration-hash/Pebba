@@ -535,10 +535,6 @@ public partial class InventoryDashboardViewModel
         {
             ["MOT"] = SelectedAssemblyBoardUnit,
             ["CPU"] = SelectedAssemblyCpuUnit,
-            ["RAM"] = SelectedAssemblyRamUnit,
-            ["STO"] = SelectedAssemblyStorageUnit,
-            ["GPU"] = SelectedAssemblyGpuUnit,
-            ["MON"] = SelectedAssemblyMonitorUnit,
             ["PSU"] = SelectedAssemblyPsuUnit,
             ["OS"] = SelectedAssemblyOsUnit,
             ["MOU"] = SelectedAssemblyMouseUnit,
@@ -617,9 +613,9 @@ public partial class InventoryDashboardViewModel
         HashSet<string> usedInventories,
         Action<ComponentUnitItem?> setter)
     {
-        target.Clear();
         if (component is null)
         {
+            target.Clear();
             setter(null);
             return;
         }
@@ -627,46 +623,12 @@ public partial class InventoryDashboardViewModel
         var candidates = FindFreeUnits(component)
             .Where(unit => !usedInventories.Contains(unit.InventoryNumber))
             .ToList();
-        foreach (var freeUnit in candidates)
-            target.Add(freeUnit);
+        ReconcileAvailableUnits(target, candidates);
 
         var next = selected is not null && candidates.Contains(selected)
             ? selected
             : candidates.FirstOrDefault();
         setter(next);
-        if (next is not null)
-            usedInventories.Add(next.InventoryNumber);
-    }
-
-    private void SyncSlotUnits(
-        AssemblySlotItem slot,
-        HashSet<string> usedInventories,
-        HashSet<string> selectedInventories)
-    {
-        var prev = slot.SelectedUnit;
-        slot.AvailableUnits.Clear();
-
-        if (slot.SelectedComponent is null)
-        {
-            slot.SetSelectedUnitSilent(null);
-            return;
-        }
-
-        var candidates = FindFreeUnits(slot.SelectedComponent)
-            .Where(u =>
-                !usedInventories.Contains(u.InventoryNumber) &&
-                (!selectedInventories.Contains(u.InventoryNumber) ||
-                 string.Equals(u.InventoryNumber, prev?.InventoryNumber, StringComparison.OrdinalIgnoreCase)))
-            .ToList();
-
-        foreach (var freeUnit in candidates)
-            slot.AvailableUnits.Add(freeUnit);
-
-        var next = (prev is not null && candidates.Contains(prev))
-            ? prev
-            : candidates.FirstOrDefault();
-
-        slot.SetSelectedUnitSilent(next);
         if (next is not null)
             usedInventories.Add(next.InventoryNumber);
     }
@@ -714,37 +676,77 @@ public partial class InventoryDashboardViewModel
         FindFreeUnits(component).Any(candidate =>
             string.Equals(candidate.InventoryNumber, unit.InventoryNumber, StringComparison.OrdinalIgnoreCase));
 
-    private void SyncPortMonitorUnits(
-        GpuPortMonitorSlotItem portSlot,
-        HashSet<string> usedInventories,
-        HashSet<string> selectedInventories)
+    private static void ReconcileAvailableUnits(
+        ObservableCollection<ComponentUnitItem> target,
+        IReadOnlyList<ComponentUnitItem> candidates)
     {
-        var prev = portSlot.SelectedUnit;
-        portSlot.AvailableUnits.Clear();
+        var candidateNumbers = candidates
+            .Select(unit => unit.InventoryNumber)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        if (portSlot.SelectedMonitor is null || string.IsNullOrWhiteSpace(portSlot.SelectedMonitor.DisplayName))
+        for (var index = target.Count - 1; index >= 0; index--)
+            if (!candidateNumbers.Contains(target[index].InventoryNumber))
+                target.RemoveAt(index);
+
+        foreach (var candidate in candidates)
+            if (!target.Any(unit => string.Equals(unit.InventoryNumber, candidate.InventoryNumber, StringComparison.OrdinalIgnoreCase)))
+                target.Add(candidate);
+    }
+
+    private void RefreshAssemblySlotUnitPickers(HashSet<string> usedInventories)
+    {
+        var slots = new List<(
+            object Owner,
+            DocumentComponentEntry? Component,
+            ComponentUnitItem? Selected,
+            ObservableCollection<ComponentUnitItem> Available,
+            Action<ComponentUnitItem?> SetSelected)>();
+
+        foreach (var slot in AssemblyRamSlots)
+            slots.Add((slot, slot.SelectedComponent, slot.SelectedUnit, slot.AvailableUnits, slot.SetSelectedUnitSilent));
+        foreach (var slot in AssemblyStorageSlots)
+            slots.Add((slot, slot.SelectedComponent, slot.SelectedUnit, slot.AvailableUnits, slot.SetSelectedUnitSilent));
+        foreach (var slot in AssemblyGpuSlots)
+            slots.Add((slot, slot.SelectedComponent, slot.SelectedUnit, slot.AvailableUnits, slot.SetSelectedUnitSilent));
+        foreach (var slot in AssemblyGpuPortSlots)
+            slots.Add((slot, slot.SelectedMonitor, slot.SelectedUnit, slot.AvailableUnits, slot.SetSelectedUnitSilent));
+
+        var selectedByOwner = new Dictionary<object, ComponentUnitItem?>();
+        foreach (var slot in slots)
         {
-            portSlot.SetSelectedUnitSilent(null);
-            return;
+            if (slot.Component is null)
+            {
+                slot.SetSelected(null);
+                selectedByOwner[slot.Owner] = null;
+                continue;
+            }
+
+            var candidates = FindFreeUnits(slot.Component).ToList();
+            var selected = slot.Selected is not null &&
+                           !usedInventories.Contains(slot.Selected.InventoryNumber) &&
+                           candidates.Any(unit => ReferenceEquals(unit, slot.Selected))
+                ? slot.Selected
+                : candidates.FirstOrDefault(unit => !usedInventories.Contains(unit.InventoryNumber));
+
+            slot.SetSelected(selected);
+            selectedByOwner[slot.Owner] = selected;
+            if (selected is not null)
+                usedInventories.Add(selected.InventoryNumber);
         }
 
-        var candidates = FindFreeUnits(portSlot.SelectedMonitor)
-            .Where(u =>
-                !usedInventories.Contains(u.InventoryNumber) &&
-                (!selectedInventories.Contains(u.InventoryNumber) ||
-                 string.Equals(u.InventoryNumber, prev?.InventoryNumber, StringComparison.OrdinalIgnoreCase)))
-            .ToList();
-
-        foreach (var freeUnit in candidates)
-            portSlot.AvailableUnits.Add(freeUnit);
-
-        var next = (prev is not null && candidates.Contains(prev))
-            ? prev
-            : candidates.FirstOrDefault();
-
-        portSlot.SetSelectedUnitSilent(next);
-        if (next is not null)
-            usedInventories.Add(next.InventoryNumber);
+        var selectedNumbers = new HashSet<string>(usedInventories, StringComparer.OrdinalIgnoreCase);
+        foreach (var slot in slots)
+        {
+            var ownSelection = selectedByOwner[slot.Owner]?.InventoryNumber;
+            var candidates = slot.Component is null
+                ? []
+                : FindFreeUnits(slot.Component)
+                    .Where(unit =>
+                        !selectedNumbers.Contains(unit.InventoryNumber) ||
+                        string.Equals(unit.InventoryNumber, ownSelection, StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+            ReconcileAvailableUnits(slot.Available, candidates);
+        }
     }
 
     public void RefreshAllComponentUnitPickers()
@@ -762,28 +764,7 @@ public partial class InventoryDashboardViewModel
             SyncPicker(AvailableMouseUnits, AssemblyMouse, SelectedAssemblyMouseUnit, usedInventories, u => SelectedAssemblyMouseUnit = u);
             SyncPicker(AvailableKeyboardUnits, AssemblyKeyboard, SelectedAssemblyKeyboardUnit, usedInventories, u => SelectedAssemblyKeyboardUnit = u);
 
-            SyncPicker(AvailableRamUnits, AssemblyRam, SelectedAssemblyRamUnit, new HashSet<string>(StringComparer.OrdinalIgnoreCase), u => SelectedAssemblyRamUnit = u);
-            SyncPicker(AvailableStorageUnits, AssemblyStorage, SelectedAssemblyStorageUnit, new HashSet<string>(StringComparer.OrdinalIgnoreCase), u => SelectedAssemblyStorageUnit = u);
-            SyncPicker(AvailableGpuUnits, AssemblyGpu, SelectedAssemblyGpuUnit, new HashSet<string>(StringComparer.OrdinalIgnoreCase), u => SelectedAssemblyGpuUnit = u);
-            SyncPicker(AvailableMonitorUnits, AssemblyMonitor, SelectedAssemblyMonitorUnit, new HashSet<string>(StringComparer.OrdinalIgnoreCase), u => SelectedAssemblyMonitorUnit = u);
-
-            var selectedSlotInventories = AssemblyRamSlots
-                .Select(slot => slot.SelectedUnit?.InventoryNumber)
-                .Concat(AssemblyStorageSlots.Select(slot => slot.SelectedUnit?.InventoryNumber))
-                .Concat(AssemblyGpuSlots.Select(slot => slot.SelectedUnit?.InventoryNumber))
-                .Concat(AssemblyGpuPortSlots.Select(slot => slot.SelectedUnit?.InventoryNumber))
-                .Where(inventory => !string.IsNullOrWhiteSpace(inventory))
-                .Select(inventory => inventory!)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-            foreach (var slot in AssemblyRamSlots)
-                SyncSlotUnits(slot, usedInventories, selectedSlotInventories);
-            foreach (var slot in AssemblyStorageSlots)
-                SyncSlotUnits(slot, usedInventories, selectedSlotInventories);
-            foreach (var slot in AssemblyGpuSlots)
-                SyncSlotUnits(slot, usedInventories, selectedSlotInventories);
-            foreach (var portSlot in AssemblyGpuPortSlots)
-                SyncPortMonitorUnits(portSlot, usedInventories, selectedSlotInventories);
+            RefreshAssemblySlotUnitPickers(usedInventories);
         }
         finally
         {
