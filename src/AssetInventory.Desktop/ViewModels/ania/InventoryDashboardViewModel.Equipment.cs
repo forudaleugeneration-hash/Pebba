@@ -499,7 +499,28 @@ public partial class InventoryDashboardViewModel
 
     private bool IsAvailableCoreSelection(ComponentUnitItem? unit, ObservableCollection<ComponentUnitItem> options, string slotCode)
     {
-        if (!IsAvailableSelection(unit, options) || unit is null) return unit is null;
+        if (unit is null) return true;
+        if (!IsAvailableSelection(unit, options))
+        {
+            EquipmentStatusMessage = $"Физическая единица {unit.InventoryNumber} уже занята или недоступна.";
+            return false;
+        }
+
+        var component = slotCode switch
+        {
+            "MOT" => AssemblyBoard,
+            "CPU" => AssemblyCpu,
+            "PSU" => AssemblyPsu,
+            "OS" => AssemblyOs,
+            "MOU" => AssemblyMouse,
+            "KEY" => AssemblyKeyboard,
+            _ => null
+        };
+        if (component is not null && !IsFreeForComponent(component, unit))
+        {
+            EquipmentStatusMessage = $"Физическая единица {unit.InventoryNumber} уже установлена в другом ПК.";
+            return false;
+        }
 
         if (!IsUnitInventoryReservedElsewhere(unit.InventoryNumber, slotCode))
             return true;
@@ -565,6 +586,12 @@ public partial class InventoryDashboardViewModel
         if (component is null || component.IsClearOption)
             return [];
 
+        var boundInventories = EquipmentGroups
+            .SelectMany(group => group.Units)
+            .SelectMany(unit => unit.BoundComponentUnits)
+            .Select(unit => unit.InventoryNumber)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
         var compGroup = TemplateGroups.FirstOrDefault(g => g.CategoryName == "Комплектующее");
         var template = compGroup?.Templates.FirstOrDefault(t => string.Equals(t.Code, component.Code, StringComparison.OrdinalIgnoreCase));
         if (template is null) return [];
@@ -579,7 +606,7 @@ public partial class InventoryDashboardViewModel
 
         return matchedModels
             .SelectMany(m => m.PhysicalUnits)
-            .Where(u => u.IsFree)
+            .Where(u => u.IsFree && !boundInventories.Contains(u.InventoryNumber))
             .DistinctBy(u => u.InventoryNumber, StringComparer.OrdinalIgnoreCase);
     }
 
@@ -643,6 +670,15 @@ public partial class InventoryDashboardViewModel
         if (unit is null) return true;
         if (!unit.IsFree) return false;
 
+        var component = owner switch
+        {
+            AssemblySlotItem slot => slot.SelectedComponent,
+            GpuPortMonitorSlotItem port => port.SelectedMonitor,
+            _ => null
+        };
+        if (component is null || !IsFreeForComponent(component, unit))
+            return false;
+
         var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         void Reserve(ComponentUnitItem? selected)
         {
@@ -667,6 +703,10 @@ public partial class InventoryDashboardViewModel
 
         return !reserved.Contains(unit.InventoryNumber);
     }
+
+    private bool IsFreeForComponent(DocumentComponentEntry component, ComponentUnitItem unit) =>
+        FindFreeUnits(component).Any(candidate =>
+            string.Equals(candidate.InventoryNumber, unit.InventoryNumber, StringComparison.OrdinalIgnoreCase));
 
     private void SyncPortMonitorUnits(GpuPortMonitorSlotItem portSlot, HashSet<string> usedInventories)
     {
@@ -1425,7 +1465,10 @@ public partial class InventoryDashboardViewModel
             void CheckRequiredUnit(string label, DocumentComponentEntry? doc, ComponentUnitItem? unit)
             {
                 if (doc is null) return;
-                if (unit is null || !unit.IsFree)
+                if (unit is null ||
+                    !unit.IsFree ||
+                    !FindFreeUnits(doc).Any(candidate =>
+                        string.Equals(candidate.InventoryNumber, unit.InventoryNumber, StringComparison.OrdinalIgnoreCase)))
                     missingUnits.Add(label);
                 else if (boundUnitsToAttach.Any(x => string.Equals(x.InventoryNumber, unit.InventoryNumber, StringComparison.OrdinalIgnoreCase)))
                     missingUnits.Add($"{label} (дубль {unit.InventoryNumber})");
