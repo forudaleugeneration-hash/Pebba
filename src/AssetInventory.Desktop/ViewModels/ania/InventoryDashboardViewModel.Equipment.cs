@@ -611,6 +611,7 @@ public partial class InventoryDashboardViewModel
         _isSyncingUnitPickers = true;
         try
         {
+            RefreshDocumentComponentAvailability();
             SyncPicker(AvailableBoardUnits, "MOT", AssemblyBoard?.DisplayName, u => SelectedAssemblyBoardUnit = u);
             SyncPicker(AvailableCpuUnits, "CPU", AssemblyCpu?.DisplayName, u => SelectedAssemblyCpuUnit = u);
             SyncPicker(AvailableRamUnits, "RAM", AssemblyRam?.DisplayName, u => SelectedAssemblyRamUnit = u);
@@ -642,6 +643,29 @@ public partial class InventoryDashboardViewModel
         {
             _isSyncingUnitPickers = false;
         }
+    }
+
+    private void RefreshDocumentComponentAvailability()
+    {
+        var componentEntries = DocumentMotherboards
+            .Concat(DocumentProcessors)
+            .Concat(DocumentMemoryModules)
+            .Concat(DocumentPowerSupplies)
+            .Concat(DocumentGraphicsCards)
+            .Concat(DocumentStorageDrives)
+            .Concat(DocumentMonitors)
+            .Concat(DocumentMice)
+            .Concat(DocumentKeyboards)
+            .Concat(DocumentOperatingSystems)
+            .Concat(AssemblyRamSlots.SelectMany(s => s.Options))
+            .Concat(AssemblyStorageSlots.SelectMany(s => s.Options))
+            .Concat(AssemblyGpuSlots.SelectMany(s => s.Options))
+            .Concat(AssemblyGpuPortSlots.SelectMany(s => s.MonitorOptions))
+            .Where(entry => !entry.IsClearOption)
+            .Distinct();
+
+        foreach (var entry in componentEntries)
+            entry.UpdateAvailability(FindFreeUnits(entry.Code, entry.DisplayName).Any());
     }
 
     private void BindUnitToPc(ComponentUnitItem? componentUnit, string pcInventoryNumber, EquipmentUnitDetail ownerUnit)

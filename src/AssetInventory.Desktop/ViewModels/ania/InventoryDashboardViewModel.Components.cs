@@ -44,6 +44,7 @@ public sealed class AssemblySlotItem : ViewModelBase
         get => _selectedComponent;
         set
         {
+            if (value?.IsClearOption == true) value = null;
             if (!SetProperty(ref _selectedComponent, value)) return;
             _onChanged?.Invoke();
         }
@@ -117,6 +118,7 @@ public sealed class GpuPortMonitorSlotItem : ViewModelBase
         get => _selectedMonitor;
         set
         {
+            if (value?.IsClearOption == true) value = null;
             if (!SetProperty(ref _selectedMonitor, value)) return;
             OnPropertyChanged(nameof(StatusLabel));
             _onChanged?.Invoke();
@@ -597,6 +599,7 @@ public partial class InventoryDashboardViewModel
         get => _assemblyBoard;
         set
         {
+            if (value?.IsClearOption == true) value = null;
             if (!SetProperty(ref _assemblyBoard, value)) return;
             SyncDynamicAssemblySlots(preserveExisting: true);
             RefreshAllComponentUnitPickers();
@@ -609,6 +612,7 @@ public partial class InventoryDashboardViewModel
         get => _assemblyCpu;
         set
         {
+            if (value?.IsClearOption == true) value = null;
             if (!SetProperty(ref _assemblyCpu, value)) return;
             RefreshAllComponentUnitPickers();
             EvaluatePcAssemblyCompatibility();
@@ -620,6 +624,7 @@ public partial class InventoryDashboardViewModel
         get => _assemblyRam;
         set
         {
+            if (value?.IsClearOption == true) value = null;
             if (!SetProperty(ref _assemblyRam, value)) return;
             RefreshAllComponentUnitPickers();
             EvaluatePcAssemblyCompatibility();
@@ -631,6 +636,7 @@ public partial class InventoryDashboardViewModel
         get => _assemblyPsu;
         set
         {
+            if (value?.IsClearOption == true) value = null;
             if (!SetProperty(ref _assemblyPsu, value)) return;
             RefreshAllComponentUnitPickers();
             EvaluatePcAssemblyCompatibility();
@@ -642,6 +648,7 @@ public partial class InventoryDashboardViewModel
         get => _assemblyGpu;
         set
         {
+            if (value?.IsClearOption == true) value = null;
             if (!SetProperty(ref _assemblyGpu, value)) return;
             RefreshAllComponentUnitPickers();
             EvaluatePcAssemblyCompatibility();
@@ -653,6 +660,7 @@ public partial class InventoryDashboardViewModel
         get => _assemblyStorage;
         set
         {
+            if (value?.IsClearOption == true) value = null;
             if (!SetProperty(ref _assemblyStorage, value)) return;
             RefreshAllComponentUnitPickers();
             EvaluatePcAssemblyCompatibility();
@@ -664,6 +672,7 @@ public partial class InventoryDashboardViewModel
         get => _assemblyMonitor;
         set
         {
+            if (value?.IsClearOption == true) value = null;
             if (!SetProperty(ref _assemblyMonitor, value)) return;
             RefreshAllComponentUnitPickers();
             EvaluatePcAssemblyCompatibility();
@@ -675,6 +684,7 @@ public partial class InventoryDashboardViewModel
         get => _assemblyMouse;
         set
         {
+            if (value?.IsClearOption == true) value = null;
             if (!SetProperty(ref _assemblyMouse, value)) return;
             RefreshAllComponentUnitPickers();
             EvaluatePcAssemblyCompatibility();
@@ -686,6 +696,7 @@ public partial class InventoryDashboardViewModel
         get => _assemblyKeyboard;
         set
         {
+            if (value?.IsClearOption == true) value = null;
             if (!SetProperty(ref _assemblyKeyboard, value)) return;
             RefreshAllComponentUnitPickers();
             EvaluatePcAssemblyCompatibility();
@@ -697,6 +708,7 @@ public partial class InventoryDashboardViewModel
         get => _assemblyOs;
         set
         {
+            if (value?.IsClearOption == true) value = null;
             if (!SetProperty(ref _assemblyOs, value)) return;
             RefreshAllComponentUnitPickers();
             EvaluatePcAssemblyCompatibility();
@@ -715,7 +727,11 @@ public partial class InventoryDashboardViewModel
             var prevTitle = target.FirstOrDefault()?.DisplayName;
             target.Clear();
             var tpl = compGroup?.Templates.FirstOrDefault(t => t.Code == code);
-            if (tpl is null) return;
+            if (tpl is null)
+            {
+                target.Add(DocumentComponentEntry.ClearSelection);
+                return;
+            }
 
             foreach (var entry in tpl.ModelEntries)
             {
@@ -749,6 +765,8 @@ public partial class InventoryDashboardViewModel
                 }
             }
 
+            target.Add(DocumentComponentEntry.ClearSelection);
+
             if (!string.IsNullOrWhiteSpace(prevTitle))
             {
                 var matched = target.FirstOrDefault(x => x.DisplayName == prevTitle);
@@ -771,28 +789,28 @@ public partial class InventoryDashboardViewModel
         _isRebuildingAssemblySlots = true;
         try
         {
-            _assemblyBoard = DocumentMotherboards.FirstOrDefault(x => x.DisplayName == _assemblyBoard?.DisplayName) ?? DocumentMotherboards.FirstOrDefault();
+            _assemblyBoard = DocumentMotherboards.FirstOrDefault(x => !x.IsClearOption && x.DisplayName == _assemblyBoard?.DisplayName);
             OnPropertyChanged(nameof(AssemblyBoard));
 
-            _assemblyCpu = DocumentProcessors.FirstOrDefault(x => x.DisplayName == _assemblyCpu?.DisplayName) ?? DocumentProcessors.FirstOrDefault();
+            _assemblyCpu = DocumentProcessors.FirstOrDefault(x => !x.IsClearOption && x.DisplayName == _assemblyCpu?.DisplayName);
             OnPropertyChanged(nameof(AssemblyCpu));
 
-            _assemblyPsu = DocumentPowerSupplies.FirstOrDefault(x => x.DisplayName == _assemblyPsu?.DisplayName) ?? DocumentPowerSupplies.FirstOrDefault();
+            _assemblyPsu = DocumentPowerSupplies.FirstOrDefault(x => !x.IsClearOption && x.DisplayName == _assemblyPsu?.DisplayName);
             OnPropertyChanged(nameof(AssemblyPsu));
 
-            _assemblyStorage = DocumentStorageDrives.FirstOrDefault(x => x.DisplayName == _assemblyStorage?.DisplayName) ?? DocumentStorageDrives.FirstOrDefault();
+            _assemblyStorage = DocumentStorageDrives.FirstOrDefault(x => !x.IsClearOption && x.DisplayName == _assemblyStorage?.DisplayName);
             OnPropertyChanged(nameof(AssemblyStorage));
 
-            _assemblyMonitor = DocumentMonitors.FirstOrDefault(x => x.DisplayName == _assemblyMonitor?.DisplayName) ?? DocumentMonitors.FirstOrDefault();
+            _assemblyMonitor = DocumentMonitors.FirstOrDefault(x => !x.IsClearOption && x.DisplayName == _assemblyMonitor?.DisplayName);
             OnPropertyChanged(nameof(AssemblyMonitor));
 
-            _assemblyMouse = DocumentMice.FirstOrDefault(x => x.DisplayName == _assemblyMouse?.DisplayName) ?? DocumentMice.FirstOrDefault();
+            _assemblyMouse = DocumentMice.FirstOrDefault(x => !x.IsClearOption && x.DisplayName == _assemblyMouse?.DisplayName);
             OnPropertyChanged(nameof(AssemblyMouse));
 
-            _assemblyKeyboard = DocumentKeyboards.FirstOrDefault(x => x.DisplayName == _assemblyKeyboard?.DisplayName) ?? DocumentKeyboards.FirstOrDefault();
+            _assemblyKeyboard = DocumentKeyboards.FirstOrDefault(x => !x.IsClearOption && x.DisplayName == _assemblyKeyboard?.DisplayName);
             OnPropertyChanged(nameof(AssemblyKeyboard));
 
-            _assemblyOs = DocumentOperatingSystems.FirstOrDefault(x => x.DisplayName == _assemblyOs?.DisplayName) ?? DocumentOperatingSystems.FirstOrDefault();
+            _assemblyOs = DocumentOperatingSystems.FirstOrDefault(x => !x.IsClearOption && x.DisplayName == _assemblyOs?.DisplayName);
             OnPropertyChanged(nameof(AssemblyOs));
         }
         finally
@@ -815,8 +833,6 @@ public partial class InventoryDashboardViewModel
             var existingRams = preserveExisting
                 ? AssemblyRamSlots.Select(s => (s.SelectedComponent, s.SelectedUnit)).Where(x => x.SelectedComponent is not null).ToList()
                 : [];
-            if (existingRams.Count == 0 && DocumentMemoryModules.Count > 0)
-                existingRams.Add((DocumentMemoryModules.FirstOrDefault(x => x.DisplayName == _assemblyRam?.DisplayName) ?? DocumentMemoryModules.First(), null));
 
             var ramCountToShow = Math.Clamp(existingRams.Count + 1, 1, maxRamSlots);
             AssemblyRamSlots.Clear();
@@ -842,6 +858,7 @@ public partial class InventoryDashboardViewModel
             }
 
             var boardStorageDescriptors = MatrixPcCompatibilityValidator.ExtractBoardStorageSlotList(AssemblyBoard);
+            var hadExistingStorageSlots = AssemblyStorageSlots.Count > 0;
             var previousStoragesBySlot = preserveExisting
                 ? AssemblyStorageSlots.ToDictionary(s => s.SlotIndex, s => (s.SelectedComponent, s.SelectedUnit))
                 : new Dictionary<int, (DocumentComponentEntry?, ComponentUnitItem?)>();
@@ -850,10 +867,10 @@ public partial class InventoryDashboardViewModel
             foreach (var desc in boardStorageDescriptors)
             {
                 var compatibleDrives = DocumentStorageDrives
-                    .Where(st => MatrixPcCompatibilityValidator.IsStorageCompatibleWithSlot(desc.InterfaceType, st))
+                    .Where(st => !st.IsClearOption && MatrixPcCompatibilityValidator.IsStorageCompatibleWithSlot(desc.InterfaceType, st))
                     .ToList();
                 if (compatibleDrives.Count == 0)
-                    compatibleDrives = DocumentStorageDrives.ToList();
+                    compatibleDrives = DocumentStorageDrives.Where(st => !st.IsClearOption).ToList();
 
                 var slot = new AssemblySlotItem(OnDynamicSlotChanged, OnDynamicUnitChanged)
                 {
@@ -866,13 +883,14 @@ public partial class InventoryDashboardViewModel
                     CanRemove = true
                 };
                 foreach (var st in compatibleDrives) slot.Options.Add(st);
+                slot.Options.Add(DocumentComponentEntry.ClearSelection);
 
                 if (previousStoragesBySlot.TryGetValue(desc.Index, out var prevSto) && prevSto.Item1 is not null)
                 {
                     slot.SelectedComponent = compatibleDrives.FirstOrDefault(x => x.DisplayName == prevSto.Item1.DisplayName);
                     slot.SetSelectedUnitSilent(prevSto.Item2);
                 }
-                else if (desc.Index == 1 && _assemblyStorage is not null)
+                else if (!hadExistingStorageSlots && desc.Index == 1 && _assemblyStorage is not null)
                 {
                     slot.SelectedComponent = compatibleDrives.FirstOrDefault(x => x.DisplayName == _assemblyStorage.DisplayName);
                 }
@@ -881,6 +899,7 @@ public partial class InventoryDashboardViewModel
             }
 
             var boardPciDescriptors = MatrixPcCompatibilityValidator.ExtractBoardPciSlotList(AssemblyBoard);
+            var hadExistingGpuSlots = AssemblyGpuSlots.Count > 0;
             var previousGpusBySlot = preserveExisting
                 ? AssemblyGpuSlots.ToDictionary(s => s.SlotIndex, s => (s.SelectedComponent, s.SelectedUnit))
                 : new Dictionary<int, (DocumentComponentEntry?, ComponentUnitItem?)>();
@@ -889,10 +908,10 @@ public partial class InventoryDashboardViewModel
             foreach (var desc in boardPciDescriptors)
             {
                 var compatibleGpus = DocumentGraphicsCards
-                    .Where(g => MatrixPcCompatibilityValidator.IsGpuCompatibleWithSlot(desc.BusType, g))
+                    .Where(g => !g.IsClearOption && MatrixPcCompatibilityValidator.IsGpuCompatibleWithSlot(desc.BusType, g))
                     .ToList();
                 if (compatibleGpus.Count == 0)
-                    compatibleGpus = DocumentGraphicsCards.ToList();
+                    compatibleGpus = DocumentGraphicsCards.Where(g => !g.IsClearOption).ToList();
 
                 var slot = new AssemblySlotItem(OnDynamicSlotChanged, OnDynamicUnitChanged)
                 {
@@ -905,13 +924,14 @@ public partial class InventoryDashboardViewModel
                     CanRemove = true
                 };
                 foreach (var g in compatibleGpus) slot.Options.Add(g);
+                slot.Options.Add(DocumentComponentEntry.ClearSelection);
 
                 if (previousGpusBySlot.TryGetValue(desc.Index, out var prevGpu) && prevGpu.Item1 is not null)
                 {
                     slot.SelectedComponent = compatibleGpus.FirstOrDefault(x => x.DisplayName == prevGpu.Item1.DisplayName);
                     slot.SetSelectedUnitSilent(prevGpu.Item2);
                 }
-                else if (desc.Index == 1 && _assemblyGpu is not null)
+                else if (!hadExistingGpuSlots && desc.Index == 1 && _assemblyGpu is not null)
                 {
                     slot.SelectedComponent = compatibleGpus.FirstOrDefault(x => x.DisplayName == _assemblyGpu.DisplayName);
                 }
@@ -966,7 +986,7 @@ public partial class InventoryDashboardViewModel
             _assemblyRam = AssemblyRamSlots.FirstOrDefault(s => s.SelectedComponent is not null)?.SelectedComponent;
             _assemblyStorage = AssemblyStorageSlots.FirstOrDefault(s => s.SelectedComponent is not null)?.SelectedComponent;
             _assemblyGpu = AssemblyGpuSlots.FirstOrDefault(s => s.SelectedComponent is not null)?.SelectedComponent;
-            _assemblyMonitor = AssemblyGpuPortSlots.FirstOrDefault(p => p.SelectedMonitor is not null)?.SelectedMonitor ?? _assemblyMonitor;
+            _assemblyMonitor = AssemblyGpuPortSlots.FirstOrDefault(p => p.SelectedMonitor is not null)?.SelectedMonitor;
 
             OnPropertyChanged(nameof(AssemblyRam));
             OnPropertyChanged(nameof(AssemblyStorage));
@@ -1001,7 +1021,7 @@ public partial class InventoryDashboardViewModel
     private void OnPortMonitorChanged()
     {
         if (_isRebuildingAssemblySlots) return;
-        _assemblyMonitor = AssemblyGpuPortSlots.FirstOrDefault(p => p.SelectedMonitor is not null)?.SelectedMonitor ?? _assemblyMonitor;
+        _assemblyMonitor = AssemblyGpuPortSlots.FirstOrDefault(p => p.SelectedMonitor is not null)?.SelectedMonitor;
         OnPropertyChanged(nameof(AssemblyMonitor));
         OnPropertyChanged(nameof(AssemblyGpuPortsSummary));
         RefreshAllComponentUnitPickers();

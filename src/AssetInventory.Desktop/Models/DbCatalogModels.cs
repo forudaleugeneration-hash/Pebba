@@ -261,16 +261,31 @@ public sealed record KeyboardSpecRow(int Id, string ModelName, int ReleaseYear, 
 
 public sealed record ModelCriteriaRow(int Id, string TemplateCode, string ModelName, int ReleaseYear, string CriteriaSummary, string Notes);
 
-public sealed class DocumentComponentEntry
+public sealed class DocumentComponentEntry : System.ComponentModel.INotifyPropertyChanged
 {
+    private bool _hasAvailableUnits = true;
+
+    public static DocumentComponentEntry ClearSelection { get; } = new() { IsClearOption = true };
+
+    public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
     public string Code { get; init; } = string.Empty;
     public string Title { get; init; } = string.Empty;
     public string ModelName { get; init; } = string.Empty;
     public int ReleaseYear { get; init; }
     public IReadOnlyDictionary<string, string> Criteria { get; init; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     public IReadOnlyDictionary<string, int> VideoPorts { get; init; } = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+    public bool IsClearOption { get; private init; }
 
-    public string DisplayName => string.IsNullOrWhiteSpace(Title) ? ModelName : Title;
+    public string DisplayName => IsClearOption ? "—" : string.IsNullOrWhiteSpace(Title) ? ModelName : Title;
+    public bool IsSelectable => IsClearOption || _hasAvailableUnits;
+
+    public void UpdateAvailability(bool hasAvailableUnits)
+    {
+        if (IsClearOption || _hasAvailableUnits == hasAvailableUnits) return;
+        _hasAvailableUnits = hasAvailableUnits;
+        PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(IsSelectable)));
+    }
 
     public string GetCriterion(string key) =>
         Criteria.TryGetValue(key, out var val) ? val : string.Empty;
