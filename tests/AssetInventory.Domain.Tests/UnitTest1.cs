@@ -1,4 +1,5 @@
-﻿using AssetInventory.Desktop.Models;
+﻿using System.Collections.ObjectModel;
+using AssetInventory.Desktop.Models;
 using AssetInventory.Desktop.ViewModels;
 
 namespace AssetInventory.Domain.Tests
@@ -109,6 +110,113 @@ namespace AssetInventory.Domain.Tests
 
             Assert.That(slot4.SelectedUnit, Is.SameAs(units[4]));
             Assert.That(slot2.AvailableUnits, Does.Not.Contain(units[4]));
+        }
+
+        [TestCase("MOT")]
+        [TestCase("CPU")]
+        [TestCase("PSU")]
+        [TestCase("OS")]
+        [TestCase("MOU")]
+        [TestCase("KEY")]
+        public void CoreComponentPickersExcludeUnitsAlreadyBoundToOtherPcs(string code)
+        {
+            var dashboard = new InventoryDashboardViewModel();
+            var template = dashboard.TemplateGroups
+                .SelectMany(group => group.Templates)
+                .Single(item => item.Code == code);
+            var model = new ModelEntryItem
+            {
+                ComponentCode = code,
+                ComponentTypeNumber = InventoryDashboardViewModel.GetComponentTypeNumber(code),
+                ModelOrderNumber = 1,
+                ModelName = $"Test {code}",
+                ReleaseYear = 2025
+            };
+            var occupiedUnit = model.AddPhysicalUnit();
+            var freeUnit = model.AddPhysicalUnit();
+            var replacementUnit = model.AddPhysicalUnit();
+            template.ModelEntries.Add(model);
+
+            var component = new DocumentComponentEntry
+            {
+                Code = code,
+                Title = model.Title,
+                ModelName = model.ModelName,
+                ComponentTypeNumber = model.ComponentTypeNumber,
+                ModelOrderNumber = model.ModelOrderNumber
+            };
+            var existingPc = new EquipmentUnitDetail { InventoryNumber = "PC-EXISTING" };
+            existingPc.BoundComponentUnits.Add(occupiedUnit);
+            dashboard.EquipmentGroups.Single(group => group.Code == "PC").Units.Add(existingPc);
+            SetAssemblyComponent(dashboard, code, component);
+
+            dashboard.RefreshAllComponentUnitPickers();
+
+            var availableUnits = GetCorePicker(dashboard, code);
+            Assert.That(availableUnits, Does.Not.Contain(occupiedUnit));
+            Assert.That(availableUnits, Does.Contain(freeUnit));
+
+            SetSelectedCoreUnit(dashboard, code, freeUnit);
+            SetSelectedCoreUnit(dashboard, code, replacementUnit);
+            Assert.That(GetSelectedCoreUnit(dashboard, code), Is.SameAs(replacementUnit));
+        }
+
+        private static void SetAssemblyComponent(
+            InventoryDashboardViewModel dashboard,
+            string code,
+            DocumentComponentEntry component)
+        {
+            switch (code)
+            {
+                case "MOT": dashboard.AssemblyBoard = component; break;
+                case "CPU": dashboard.AssemblyCpu = component; break;
+                case "PSU": dashboard.AssemblyPsu = component; break;
+                case "OS": dashboard.AssemblyOs = component; break;
+                case "MOU": dashboard.AssemblyMouse = component; break;
+                case "KEY": dashboard.AssemblyKeyboard = component; break;
+                default: throw new ArgumentOutOfRangeException(nameof(code), code, null);
+            }
+        }
+
+        private static ObservableCollection<ComponentUnitItem> GetCorePicker(InventoryDashboardViewModel dashboard, string code) =>
+            code switch
+            {
+                "MOT" => dashboard.AvailableBoardUnits,
+                "CPU" => dashboard.AvailableCpuUnits,
+                "PSU" => dashboard.AvailablePsuUnits,
+                "OS" => dashboard.AvailableOsUnits,
+                "MOU" => dashboard.AvailableMouseUnits,
+                "KEY" => dashboard.AvailableKeyboardUnits,
+                _ => throw new ArgumentOutOfRangeException(nameof(code), code, null)
+            };
+
+        private static ComponentUnitItem? GetSelectedCoreUnit(InventoryDashboardViewModel dashboard, string code) =>
+            code switch
+            {
+                "MOT" => dashboard.SelectedAssemblyBoardUnit,
+                "CPU" => dashboard.SelectedAssemblyCpuUnit,
+                "PSU" => dashboard.SelectedAssemblyPsuUnit,
+                "OS" => dashboard.SelectedAssemblyOsUnit,
+                "MOU" => dashboard.SelectedAssemblyMouseUnit,
+                "KEY" => dashboard.SelectedAssemblyKeyboardUnit,
+                _ => throw new ArgumentOutOfRangeException(nameof(code), code, null)
+            };
+
+        private static void SetSelectedCoreUnit(
+            InventoryDashboardViewModel dashboard,
+            string code,
+            ComponentUnitItem unit)
+        {
+            switch (code)
+            {
+                case "MOT": dashboard.SelectedAssemblyBoardUnit = unit; break;
+                case "CPU": dashboard.SelectedAssemblyCpuUnit = unit; break;
+                case "PSU": dashboard.SelectedAssemblyPsuUnit = unit; break;
+                case "OS": dashboard.SelectedAssemblyOsUnit = unit; break;
+                case "MOU": dashboard.SelectedAssemblyMouseUnit = unit; break;
+                case "KEY": dashboard.SelectedAssemblyKeyboardUnit = unit; break;
+                default: throw new ArgumentOutOfRangeException(nameof(code), code, null);
+            }
         }
     }
 }

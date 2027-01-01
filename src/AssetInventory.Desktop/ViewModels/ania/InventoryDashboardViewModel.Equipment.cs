@@ -483,16 +483,41 @@ public partial class InventoryDashboardViewModel
     public ObservableCollection<ComponentUnitItem> AvailableKeyboardUnits { get; } = [];
     public ObservableCollection<ComponentUnitItem> ReplacementCandidateUnits { get; } = [];
 
-    public ComponentUnitItem? SelectedAssemblyBoardUnit { get => _selectedAssemblyBoardUnit; set { if (IsAvailableCoreSelection(value, AvailableBoardUnits, "MOT")) SetProperty(ref _selectedAssemblyBoardUnit, value); } }
-    public ComponentUnitItem? SelectedAssemblyCpuUnit { get => _selectedAssemblyCpuUnit; set { if (IsAvailableCoreSelection(value, AvailableCpuUnits, "CPU")) SetProperty(ref _selectedAssemblyCpuUnit, value); } }
-    public ComponentUnitItem? SelectedAssemblyRamUnit { get => _selectedAssemblyRamUnit; set { if (IsAvailableCoreSelection(value, AvailableRamUnits, "RAM")) SetProperty(ref _selectedAssemblyRamUnit, value); } }
-    public ComponentUnitItem? SelectedAssemblyStorageUnit { get => _selectedAssemblyStorageUnit; set { if (IsAvailableCoreSelection(value, AvailableStorageUnits, "STO")) SetProperty(ref _selectedAssemblyStorageUnit, value); } }
-    public ComponentUnitItem? SelectedAssemblyGpuUnit { get => _selectedAssemblyGpuUnit; set { if (IsAvailableCoreSelection(value, AvailableGpuUnits, "GPU")) SetProperty(ref _selectedAssemblyGpuUnit, value); } }
-    public ComponentUnitItem? SelectedAssemblyMonitorUnit { get => _selectedAssemblyMonitorUnit; set { if (IsAvailableCoreSelection(value, AvailableMonitorUnits, "MON")) SetProperty(ref _selectedAssemblyMonitorUnit, value); } }
-    public ComponentUnitItem? SelectedAssemblyPsuUnit { get => _selectedAssemblyPsuUnit; set { if (IsAvailableCoreSelection(value, AvailablePsuUnits, "PSU")) SetProperty(ref _selectedAssemblyPsuUnit, value); } }
-    public ComponentUnitItem? SelectedAssemblyOsUnit { get => _selectedAssemblyOsUnit; set { if (IsAvailableCoreSelection(value, AvailableOsUnits, "OS")) SetProperty(ref _selectedAssemblyOsUnit, value); } }
-    public ComponentUnitItem? SelectedAssemblyMouseUnit { get => _selectedAssemblyMouseUnit; set { if (IsAvailableCoreSelection(value, AvailableMouseUnits, "MOU")) SetProperty(ref _selectedAssemblyMouseUnit, value); } }
-    public ComponentUnitItem? SelectedAssemblyKeyboardUnit { get => _selectedAssemblyKeyboardUnit; set { if (IsAvailableCoreSelection(value, AvailableKeyboardUnits, "KEY")) SetProperty(ref _selectedAssemblyKeyboardUnit, value); } }
+    public ComponentUnitItem? SelectedAssemblyBoardUnit { get => _selectedAssemblyBoardUnit; set => SetAssemblyCoreUnit(ref _selectedAssemblyBoardUnit, value, AvailableBoardUnits, "MOT"); }
+    public ComponentUnitItem? SelectedAssemblyCpuUnit { get => _selectedAssemblyCpuUnit; set => SetAssemblyCoreUnit(ref _selectedAssemblyCpuUnit, value, AvailableCpuUnits, "CPU"); }
+    public ComponentUnitItem? SelectedAssemblyRamUnit { get => _selectedAssemblyRamUnit; set => SetAssemblyCoreUnit(ref _selectedAssemblyRamUnit, value, AvailableRamUnits, "RAM"); }
+    public ComponentUnitItem? SelectedAssemblyStorageUnit { get => _selectedAssemblyStorageUnit; set => SetAssemblyCoreUnit(ref _selectedAssemblyStorageUnit, value, AvailableStorageUnits, "STO"); }
+    public ComponentUnitItem? SelectedAssemblyGpuUnit { get => _selectedAssemblyGpuUnit; set => SetAssemblyCoreUnit(ref _selectedAssemblyGpuUnit, value, AvailableGpuUnits, "GPU"); }
+    public ComponentUnitItem? SelectedAssemblyMonitorUnit { get => _selectedAssemblyMonitorUnit; set => SetAssemblyCoreUnit(ref _selectedAssemblyMonitorUnit, value, AvailableMonitorUnits, "MON"); }
+    public ComponentUnitItem? SelectedAssemblyPsuUnit { get => _selectedAssemblyPsuUnit; set => SetAssemblyCoreUnit(ref _selectedAssemblyPsuUnit, value, AvailablePsuUnits, "PSU"); }
+    public ComponentUnitItem? SelectedAssemblyOsUnit { get => _selectedAssemblyOsUnit; set => SetAssemblyCoreUnit(ref _selectedAssemblyOsUnit, value, AvailableOsUnits, "OS"); }
+    public ComponentUnitItem? SelectedAssemblyMouseUnit { get => _selectedAssemblyMouseUnit; set => SetAssemblyCoreUnit(ref _selectedAssemblyMouseUnit, value, AvailableMouseUnits, "MOU"); }
+    public ComponentUnitItem? SelectedAssemblyKeyboardUnit { get => _selectedAssemblyKeyboardUnit; set => SetAssemblyCoreUnit(ref _selectedAssemblyKeyboardUnit, value, AvailableKeyboardUnits, "KEY"); }
+
+    private void SetAssemblyCoreUnit(
+        ref ComponentUnitItem? field,
+        ComponentUnitItem? value,
+        ObservableCollection<ComponentUnitItem> options,
+        string slotCode)
+    {
+        if (!IsAvailableCoreSelection(value, options, slotCode)) return;
+        var propertyName = slotCode switch
+        {
+            "MOT" => nameof(SelectedAssemblyBoardUnit),
+            "CPU" => nameof(SelectedAssemblyCpuUnit),
+            "RAM" => nameof(SelectedAssemblyRamUnit),
+            "STO" => nameof(SelectedAssemblyStorageUnit),
+            "GPU" => nameof(SelectedAssemblyGpuUnit),
+            "MON" => nameof(SelectedAssemblyMonitorUnit),
+            "PSU" => nameof(SelectedAssemblyPsuUnit),
+            "OS" => nameof(SelectedAssemblyOsUnit),
+            "MOU" => nameof(SelectedAssemblyMouseUnit),
+            "KEY" => nameof(SelectedAssemblyKeyboardUnit),
+            _ => throw new ArgumentOutOfRangeException(nameof(slotCode), slotCode, "Unknown assembly component slot.")
+        };
+        if (!SetProperty(ref field, value, propertyName)) return;
+        RefreshAllComponentUnitPickers();
+    }
 
     private static bool IsAvailableSelection(ComponentUnitItem? unit, ObservableCollection<ComponentUnitItem> options) =>
         unit is null || (unit.IsFree && options.Contains(unit));
@@ -500,22 +525,19 @@ public partial class InventoryDashboardViewModel
     private bool IsAvailableCoreSelection(ComponentUnitItem? unit, ObservableCollection<ComponentUnitItem> options, string slotCode)
     {
         if (unit is null) return true;
+        if (_isSyncingUnitPickers)
+        {
+            var syncingComponent = GetAssemblyComponent(slotCode);
+            return unit.IsFree && syncingComponent is not null && IsFreeForComponent(syncingComponent, unit);
+        }
+
         if (!IsAvailableSelection(unit, options))
         {
             EquipmentStatusMessage = $"Физическая единица {unit.InventoryNumber} уже занята или недоступна.";
             return false;
         }
 
-        var component = slotCode switch
-        {
-            "MOT" => AssemblyBoard,
-            "CPU" => AssemblyCpu,
-            "PSU" => AssemblyPsu,
-            "OS" => AssemblyOs,
-            "MOU" => AssemblyMouse,
-            "KEY" => AssemblyKeyboard,
-            _ => null
-        };
+        var component = GetAssemblyComponent(slotCode);
         if (component is not null && !IsFreeForComponent(component, unit))
         {
             EquipmentStatusMessage = $"Физическая единица {unit.InventoryNumber} уже установлена в другом ПК.";
@@ -528,6 +550,21 @@ public partial class InventoryDashboardViewModel
         EquipmentStatusMessage = $"Физическая единица {unit.InventoryNumber} уже выбрана в другой позиции сборки.";
         return false;
     }
+
+    private DocumentComponentEntry? GetAssemblyComponent(string slotCode) => slotCode switch
+        {
+            "MOT" => AssemblyBoard,
+            "CPU" => AssemblyCpu,
+            "RAM" => AssemblyRam,
+            "STO" => AssemblyStorage,
+            "GPU" => AssemblyGpu,
+            "MON" => AssemblyMonitor,
+            "PSU" => AssemblyPsu,
+            "OS" => AssemblyOs,
+            "MOU" => AssemblyMouse,
+            "KEY" => AssemblyKeyboard,
+            _ => null
+        };
 
     private bool IsUnitInventoryReservedElsewhere(string inventoryNumber, string slotCode)
     {
@@ -606,33 +643,6 @@ public partial class InventoryDashboardViewModel
             .DistinctBy(u => u.InventoryNumber, StringComparer.OrdinalIgnoreCase);
     }
 
-    private void SyncPicker(
-        ObservableCollection<ComponentUnitItem> target,
-        DocumentComponentEntry? component,
-        ComponentUnitItem? selected,
-        HashSet<string> usedInventories,
-        Action<ComponentUnitItem?> setter)
-    {
-        if (component is null)
-        {
-            target.Clear();
-            setter(null);
-            return;
-        }
-
-        var candidates = FindFreeUnits(component)
-            .Where(unit => !usedInventories.Contains(unit.InventoryNumber))
-            .ToList();
-        ReconcileAvailableUnits(target, candidates);
-
-        var next = selected is not null && candidates.Contains(selected)
-            ? selected
-            : candidates.FirstOrDefault();
-        setter(next);
-        if (next is not null)
-            usedInventories.Add(next.InventoryNumber);
-    }
-
     private bool IsUnitAvailableForSlot(ComponentUnitItem? unit, object owner)
     {
         if (unit is null) return true;
@@ -693,62 +703,6 @@ public partial class InventoryDashboardViewModel
                 target.Add(candidate);
     }
 
-    private void RefreshAssemblySlotUnitPickers(HashSet<string> usedInventories)
-    {
-        var slots = new List<(
-            object Owner,
-            DocumentComponentEntry? Component,
-            ComponentUnitItem? Selected,
-            ObservableCollection<ComponentUnitItem> Available,
-            Action<ComponentUnitItem?> SetSelected)>();
-
-        foreach (var slot in AssemblyRamSlots)
-            slots.Add((slot, slot.SelectedComponent, slot.SelectedUnit, slot.AvailableUnits, slot.SetSelectedUnitSilent));
-        foreach (var slot in AssemblyStorageSlots)
-            slots.Add((slot, slot.SelectedComponent, slot.SelectedUnit, slot.AvailableUnits, slot.SetSelectedUnitSilent));
-        foreach (var slot in AssemblyGpuSlots)
-            slots.Add((slot, slot.SelectedComponent, slot.SelectedUnit, slot.AvailableUnits, slot.SetSelectedUnitSilent));
-        foreach (var slot in AssemblyGpuPortSlots)
-            slots.Add((slot, slot.SelectedMonitor, slot.SelectedUnit, slot.AvailableUnits, slot.SetSelectedUnitSilent));
-
-        var selectedByOwner = new Dictionary<object, ComponentUnitItem?>();
-        foreach (var slot in slots)
-        {
-            if (slot.Component is null)
-            {
-                slot.SetSelected(null);
-                selectedByOwner[slot.Owner] = null;
-                continue;
-            }
-
-            var candidates = FindFreeUnits(slot.Component).ToList();
-            var selected = slot.Selected is not null &&
-                           !usedInventories.Contains(slot.Selected.InventoryNumber) &&
-                           candidates.Any(unit => ReferenceEquals(unit, slot.Selected))
-                ? slot.Selected
-                : candidates.FirstOrDefault(unit => !usedInventories.Contains(unit.InventoryNumber));
-
-            slot.SetSelected(selected);
-            selectedByOwner[slot.Owner] = selected;
-            if (selected is not null)
-                usedInventories.Add(selected.InventoryNumber);
-        }
-
-        var selectedNumbers = new HashSet<string>(usedInventories, StringComparer.OrdinalIgnoreCase);
-        foreach (var slot in slots)
-        {
-            var ownSelection = selectedByOwner[slot.Owner]?.InventoryNumber;
-            var candidates = slot.Component is null
-                ? []
-                : FindFreeUnits(slot.Component)
-                    .Where(unit =>
-                        !selectedNumbers.Contains(unit.InventoryNumber) ||
-                        string.Equals(unit.InventoryNumber, ownSelection, StringComparison.OrdinalIgnoreCase))
-                    .ToList();
-            ReconcileAvailableUnits(slot.Available, candidates);
-        }
-    }
-
     public void RefreshAllComponentUnitPickers()
     {
         if (_isSyncingUnitPickers) return;
@@ -756,15 +710,66 @@ public partial class InventoryDashboardViewModel
         try
         {
             RefreshDocumentComponentAvailability();
-            var usedInventories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            SyncPicker(AvailableBoardUnits, AssemblyBoard, SelectedAssemblyBoardUnit, usedInventories, u => SelectedAssemblyBoardUnit = u);
-            SyncPicker(AvailableCpuUnits, AssemblyCpu, SelectedAssemblyCpuUnit, usedInventories, u => SelectedAssemblyCpuUnit = u);
-            SyncPicker(AvailablePsuUnits, AssemblyPsu, SelectedAssemblyPsuUnit, usedInventories, u => SelectedAssemblyPsuUnit = u);
-            SyncPicker(AvailableOsUnits, AssemblyOs, SelectedAssemblyOsUnit, usedInventories, u => SelectedAssemblyOsUnit = u);
-            SyncPicker(AvailableMouseUnits, AssemblyMouse, SelectedAssemblyMouseUnit, usedInventories, u => SelectedAssemblyMouseUnit = u);
-            SyncPicker(AvailableKeyboardUnits, AssemblyKeyboard, SelectedAssemblyKeyboardUnit, usedInventories, u => SelectedAssemblyKeyboardUnit = u);
+            var slots = new List<(
+                object Owner,
+                DocumentComponentEntry? Component,
+                ComponentUnitItem? Selected,
+                ObservableCollection<ComponentUnitItem> Available,
+                Action<ComponentUnitItem?> SetSelected)>();
 
-            RefreshAssemblySlotUnitPickers(usedInventories);
+            void AddCoreSlot(
+                string code,
+                DocumentComponentEntry? component,
+                ComponentUnitItem? selected,
+                ObservableCollection<ComponentUnitItem> available,
+                Action<ComponentUnitItem?> setSelected) =>
+                slots.Add((code, component, selected, available, setSelected));
+
+            AddCoreSlot("MOT", AssemblyBoard, SelectedAssemblyBoardUnit, AvailableBoardUnits, unit => SelectedAssemblyBoardUnit = unit);
+            AddCoreSlot("CPU", AssemblyCpu, SelectedAssemblyCpuUnit, AvailableCpuUnits, unit => SelectedAssemblyCpuUnit = unit);
+            AddCoreSlot("PSU", AssemblyPsu, SelectedAssemblyPsuUnit, AvailablePsuUnits, unit => SelectedAssemblyPsuUnit = unit);
+            AddCoreSlot("OS", AssemblyOs, SelectedAssemblyOsUnit, AvailableOsUnits, unit => SelectedAssemblyOsUnit = unit);
+            AddCoreSlot("MOU", AssemblyMouse, SelectedAssemblyMouseUnit, AvailableMouseUnits, unit => SelectedAssemblyMouseUnit = unit);
+            AddCoreSlot("KEY", AssemblyKeyboard, SelectedAssemblyKeyboardUnit, AvailableKeyboardUnits, unit => SelectedAssemblyKeyboardUnit = unit);
+
+            foreach (var slot in AssemblyRamSlots)
+                slots.Add((slot, slot.SelectedComponent, slot.SelectedUnit, slot.AvailableUnits, slot.SetSelectedUnitSilent));
+            foreach (var slot in AssemblyStorageSlots)
+                slots.Add((slot, slot.SelectedComponent, slot.SelectedUnit, slot.AvailableUnits, slot.SetSelectedUnitSilent));
+            foreach (var slot in AssemblyGpuSlots)
+                slots.Add((slot, slot.SelectedComponent, slot.SelectedUnit, slot.AvailableUnits, slot.SetSelectedUnitSilent));
+            foreach (var slot in AssemblyGpuPortSlots)
+                slots.Add((slot, slot.SelectedMonitor, slot.SelectedUnit, slot.AvailableUnits, slot.SetSelectedUnitSilent));
+
+            var usedInventories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var selectedByOwner = new Dictionary<object, ComponentUnitItem?>();
+            foreach (var slot in slots)
+            {
+                var candidates = FindFreeUnits(slot.Component).ToList();
+                var selected = slot.Selected is not null &&
+                               !usedInventories.Contains(slot.Selected.InventoryNumber) &&
+                               candidates.Any(unit => ReferenceEquals(unit, slot.Selected))
+                    ? slot.Selected
+                    : candidates.FirstOrDefault(unit => !usedInventories.Contains(unit.InventoryNumber));
+
+                slot.SetSelected(selected);
+                selectedByOwner[slot.Owner] = selected;
+                if (selected is not null)
+                    usedInventories.Add(selected.InventoryNumber);
+            }
+
+            foreach (var slot in slots)
+            {
+                var ownSelection = selectedByOwner[slot.Owner]?.InventoryNumber;
+                var candidates = slot.Component is null
+                    ? []
+                    : FindFreeUnits(slot.Component)
+                        .Where(unit =>
+                            !usedInventories.Contains(unit.InventoryNumber) ||
+                            string.Equals(unit.InventoryNumber, ownSelection, StringComparison.OrdinalIgnoreCase))
+                        .ToList();
+                ReconcileAvailableUnits(slot.Available, candidates);
+            }
         }
         finally
         {
