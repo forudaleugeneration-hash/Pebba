@@ -38,6 +38,7 @@ public sealed class AssemblySlotItem : ViewModelBase
     public bool CanRemove { get; init; }
     public ObservableCollection<DocumentComponentEntry> Options { get; } = [];
     public ObservableCollection<ComponentUnitItem> AvailableUnits { get; } = [];
+    public Func<ComponentUnitItem?, bool>? IsUnitSelectable { get; set; }
 
     public DocumentComponentEntry? SelectedComponent
     {
@@ -64,6 +65,7 @@ public sealed class AssemblySlotItem : ViewModelBase
         set
         {
             if (value is not null && (!value.IsFree || !AvailableUnits.Contains(value))) return;
+            if (value is not null && IsUnitSelectable?.Invoke(value) == false) return;
             if (!SetProperty(ref _selectedUnit, value)) return;
             _onUnitChanged?.Invoke();
         }
@@ -121,6 +123,7 @@ public sealed class GpuPortMonitorSlotItem : ViewModelBase
     public string Placeholder { get; init; } = "Монитор не подключён";
     public ObservableCollection<DocumentComponentEntry> MonitorOptions { get; } = [];
     public ObservableCollection<ComponentUnitItem> AvailableUnits { get; } = [];
+    public Func<ComponentUnitItem?, bool>? IsUnitSelectable { get; set; }
 
     public DocumentComponentEntry? SelectedMonitor
     {
@@ -148,6 +151,7 @@ public sealed class GpuPortMonitorSlotItem : ViewModelBase
         set
         {
             if (value is not null && (!value.IsFree || !AvailableUnits.Contains(value))) return;
+            if (value is not null && IsUnitSelectable?.Invoke(value) == false) return;
             if (!SetProperty(ref _selectedUnit, value)) return;
             _onUnitChanged?.Invoke();
         }
@@ -921,6 +925,7 @@ public partial class InventoryDashboardViewModel
                     ShowPciCounter = false,
                     CanRemove = i > 0
                 };
+                slot.IsUnitSelectable = unit => IsUnitAvailableForSlot(unit, slot);
                 foreach (var m in DocumentMemoryModules) slot.Options.Add(m);
                 var matched = i < existingRams.Count
                     ? DocumentMemoryModules.FirstOrDefault(x => x.DisplayName == existingRams[i].SelectedComponent?.DisplayName)
@@ -955,6 +960,7 @@ public partial class InventoryDashboardViewModel
                     ShowPciCounter = false,
                     CanRemove = true
                 };
+                slot.IsUnitSelectable = unit => IsUnitAvailableForSlot(unit, slot);
                 foreach (var st in compatibleDrives) slot.Options.Add(st);
                 slot.Options.Add(DocumentComponentEntry.ClearSelection);
 
@@ -990,6 +996,7 @@ public partial class InventoryDashboardViewModel
                     ShowPciCounter = false,
                     CanRemove = true
                 };
+                slot.IsUnitSelectable = unit => IsUnitAvailableForSlot(unit, slot);
                 foreach (var g in compatibleGpus) slot.Options.Add(g);
                 slot.Options.Add(DocumentComponentEntry.ClearSelection);
 
@@ -1030,6 +1037,7 @@ public partial class InventoryDashboardViewModel
                             PortLabel = $"PCI #{gpuSlot.SlotIndex} · {portName} #{pIdx}",
                             Placeholder = $"Монитор для {portName} #{pIdx}"
                         };
+                        portSlot.IsUnitSelectable = unit => IsUnitAvailableForSlot(unit, portSlot);
 
                         foreach (var mon in DocumentMonitors)
                             portSlot.MonitorOptions.Add(mon);

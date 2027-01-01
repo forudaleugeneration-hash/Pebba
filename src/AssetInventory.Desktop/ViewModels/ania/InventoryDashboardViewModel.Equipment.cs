@@ -483,19 +483,63 @@ public partial class InventoryDashboardViewModel
     public ObservableCollection<ComponentUnitItem> AvailableKeyboardUnits { get; } = [];
     public ObservableCollection<ComponentUnitItem> ReplacementCandidateUnits { get; } = [];
 
-    public ComponentUnitItem? SelectedAssemblyBoardUnit { get => _selectedAssemblyBoardUnit; set { if (IsAvailableSelection(value, AvailableBoardUnits)) SetProperty(ref _selectedAssemblyBoardUnit, value); } }
-    public ComponentUnitItem? SelectedAssemblyCpuUnit { get => _selectedAssemblyCpuUnit; set { if (IsAvailableSelection(value, AvailableCpuUnits)) SetProperty(ref _selectedAssemblyCpuUnit, value); } }
-    public ComponentUnitItem? SelectedAssemblyRamUnit { get => _selectedAssemblyRamUnit; set { if (IsAvailableSelection(value, AvailableRamUnits)) SetProperty(ref _selectedAssemblyRamUnit, value); } }
-    public ComponentUnitItem? SelectedAssemblyStorageUnit { get => _selectedAssemblyStorageUnit; set { if (IsAvailableSelection(value, AvailableStorageUnits)) SetProperty(ref _selectedAssemblyStorageUnit, value); } }
-    public ComponentUnitItem? SelectedAssemblyGpuUnit { get => _selectedAssemblyGpuUnit; set { if (IsAvailableSelection(value, AvailableGpuUnits)) SetProperty(ref _selectedAssemblyGpuUnit, value); } }
-    public ComponentUnitItem? SelectedAssemblyMonitorUnit { get => _selectedAssemblyMonitorUnit; set { if (IsAvailableSelection(value, AvailableMonitorUnits)) SetProperty(ref _selectedAssemblyMonitorUnit, value); } }
-    public ComponentUnitItem? SelectedAssemblyPsuUnit { get => _selectedAssemblyPsuUnit; set { if (IsAvailableSelection(value, AvailablePsuUnits)) SetProperty(ref _selectedAssemblyPsuUnit, value); } }
-    public ComponentUnitItem? SelectedAssemblyOsUnit { get => _selectedAssemblyOsUnit; set { if (IsAvailableSelection(value, AvailableOsUnits)) SetProperty(ref _selectedAssemblyOsUnit, value); } }
-    public ComponentUnitItem? SelectedAssemblyMouseUnit { get => _selectedAssemblyMouseUnit; set { if (IsAvailableSelection(value, AvailableMouseUnits)) SetProperty(ref _selectedAssemblyMouseUnit, value); } }
-    public ComponentUnitItem? SelectedAssemblyKeyboardUnit { get => _selectedAssemblyKeyboardUnit; set { if (IsAvailableSelection(value, AvailableKeyboardUnits)) SetProperty(ref _selectedAssemblyKeyboardUnit, value); } }
+    public ComponentUnitItem? SelectedAssemblyBoardUnit { get => _selectedAssemblyBoardUnit; set { if (IsAvailableCoreSelection(value, AvailableBoardUnits, "MOT")) SetProperty(ref _selectedAssemblyBoardUnit, value); } }
+    public ComponentUnitItem? SelectedAssemblyCpuUnit { get => _selectedAssemblyCpuUnit; set { if (IsAvailableCoreSelection(value, AvailableCpuUnits, "CPU")) SetProperty(ref _selectedAssemblyCpuUnit, value); } }
+    public ComponentUnitItem? SelectedAssemblyRamUnit { get => _selectedAssemblyRamUnit; set { if (IsAvailableCoreSelection(value, AvailableRamUnits, "RAM")) SetProperty(ref _selectedAssemblyRamUnit, value); } }
+    public ComponentUnitItem? SelectedAssemblyStorageUnit { get => _selectedAssemblyStorageUnit; set { if (IsAvailableCoreSelection(value, AvailableStorageUnits, "STO")) SetProperty(ref _selectedAssemblyStorageUnit, value); } }
+    public ComponentUnitItem? SelectedAssemblyGpuUnit { get => _selectedAssemblyGpuUnit; set { if (IsAvailableCoreSelection(value, AvailableGpuUnits, "GPU")) SetProperty(ref _selectedAssemblyGpuUnit, value); } }
+    public ComponentUnitItem? SelectedAssemblyMonitorUnit { get => _selectedAssemblyMonitorUnit; set { if (IsAvailableCoreSelection(value, AvailableMonitorUnits, "MON")) SetProperty(ref _selectedAssemblyMonitorUnit, value); } }
+    public ComponentUnitItem? SelectedAssemblyPsuUnit { get => _selectedAssemblyPsuUnit; set { if (IsAvailableCoreSelection(value, AvailablePsuUnits, "PSU")) SetProperty(ref _selectedAssemblyPsuUnit, value); } }
+    public ComponentUnitItem? SelectedAssemblyOsUnit { get => _selectedAssemblyOsUnit; set { if (IsAvailableCoreSelection(value, AvailableOsUnits, "OS")) SetProperty(ref _selectedAssemblyOsUnit, value); } }
+    public ComponentUnitItem? SelectedAssemblyMouseUnit { get => _selectedAssemblyMouseUnit; set { if (IsAvailableCoreSelection(value, AvailableMouseUnits, "MOU")) SetProperty(ref _selectedAssemblyMouseUnit, value); } }
+    public ComponentUnitItem? SelectedAssemblyKeyboardUnit { get => _selectedAssemblyKeyboardUnit; set { if (IsAvailableCoreSelection(value, AvailableKeyboardUnits, "KEY")) SetProperty(ref _selectedAssemblyKeyboardUnit, value); } }
 
     private static bool IsAvailableSelection(ComponentUnitItem? unit, ObservableCollection<ComponentUnitItem> options) =>
         unit is null || (unit.IsFree && options.Contains(unit));
+
+    private bool IsAvailableCoreSelection(ComponentUnitItem? unit, ObservableCollection<ComponentUnitItem> options, string slotCode)
+    {
+        if (!IsAvailableSelection(unit, options) || unit is null) return unit is null;
+
+        if (!IsUnitInventoryReservedElsewhere(unit.InventoryNumber, slotCode))
+            return true;
+
+        EquipmentStatusMessage = $"Физическая единица {unit.InventoryNumber} уже выбрана в другой позиции сборки.";
+        return false;
+    }
+
+    private bool IsUnitInventoryReservedElsewhere(string inventoryNumber, string slotCode)
+    {
+        var reserved = new Dictionary<string, ComponentUnitItem?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["MOT"] = SelectedAssemblyBoardUnit,
+            ["CPU"] = SelectedAssemblyCpuUnit,
+            ["RAM"] = SelectedAssemblyRamUnit,
+            ["STO"] = SelectedAssemblyStorageUnit,
+            ["GPU"] = SelectedAssemblyGpuUnit,
+            ["MON"] = SelectedAssemblyMonitorUnit,
+            ["PSU"] = SelectedAssemblyPsuUnit,
+            ["OS"] = SelectedAssemblyOsUnit,
+            ["MOU"] = SelectedAssemblyMouseUnit,
+            ["KEY"] = SelectedAssemblyKeyboardUnit
+        };
+
+        foreach (var (code, selected) in reserved)
+            if (!string.Equals(code, slotCode, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(selected?.InventoryNumber, inventoryNumber, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+        foreach (var slot in AssemblyRamSlots)
+            if (string.Equals(slot.SelectedUnit?.InventoryNumber, inventoryNumber, StringComparison.OrdinalIgnoreCase)) return true;
+        foreach (var slot in AssemblyStorageSlots)
+            if (string.Equals(slot.SelectedUnit?.InventoryNumber, inventoryNumber, StringComparison.OrdinalIgnoreCase)) return true;
+        foreach (var slot in AssemblyGpuSlots)
+            if (string.Equals(slot.SelectedUnit?.InventoryNumber, inventoryNumber, StringComparison.OrdinalIgnoreCase)) return true;
+        foreach (var port in AssemblyGpuPortSlots)
+            if (string.Equals(port.SelectedUnit?.InventoryNumber, inventoryNumber, StringComparison.OrdinalIgnoreCase)) return true;
+
+        return false;
+    }
 
     public bool IsReplaceOverlayOpen { get => _isReplaceOverlayOpen; set => SetProperty(ref _isReplaceOverlayOpen, value); }
     public string ReplacePassword { get => _replacePassword; set => SetProperty(ref _replacePassword, value); }
@@ -535,7 +579,8 @@ public partial class InventoryDashboardViewModel
 
         return matchedModels
             .SelectMany(m => m.PhysicalUnits)
-            .Where(u => u.IsFree);
+            .Where(u => u.IsFree)
+            .DistinctBy(u => u.InventoryNumber, StringComparer.OrdinalIgnoreCase);
     }
 
     private void SyncPicker(
@@ -591,6 +636,36 @@ public partial class InventoryDashboardViewModel
         slot.SetSelectedUnitSilent(next);
         if (next is not null)
             usedInventories.Add(next.InventoryNumber);
+    }
+
+    private bool IsUnitAvailableForSlot(ComponentUnitItem? unit, object owner)
+    {
+        if (unit is null) return true;
+        if (!unit.IsFree) return false;
+
+        var reserved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        void Reserve(ComponentUnitItem? selected)
+        {
+            if (selected is not null) reserved.Add(selected.InventoryNumber);
+        }
+
+        Reserve(SelectedAssemblyBoardUnit);
+        Reserve(SelectedAssemblyCpuUnit);
+        Reserve(SelectedAssemblyPsuUnit);
+        Reserve(SelectedAssemblyOsUnit);
+        Reserve(SelectedAssemblyMouseUnit);
+        Reserve(SelectedAssemblyKeyboardUnit);
+
+        foreach (var slot in AssemblyRamSlots)
+            if (!ReferenceEquals(slot, owner)) Reserve(slot.SelectedUnit);
+        foreach (var slot in AssemblyStorageSlots)
+            if (!ReferenceEquals(slot, owner)) Reserve(slot.SelectedUnit);
+        foreach (var slot in AssemblyGpuSlots)
+            if (!ReferenceEquals(slot, owner)) Reserve(slot.SelectedUnit);
+        foreach (var port in AssemblyGpuPortSlots)
+            if (!ReferenceEquals(port, owner)) Reserve(port.SelectedUnit);
+
+        return !reserved.Contains(unit.InventoryNumber);
     }
 
     private void SyncPortMonitorUnits(GpuPortMonitorSlotItem portSlot, HashSet<string> usedInventories)
