@@ -513,56 +513,57 @@ public partial class InventoryDashboardViewModel
     public ObservableCollection<string> TicketDetailOptions { get; } = ["Требуется диагностика инженера", "Замятие / ролик", "Сигнал BIOS"];
     public ObservableCollection<SupportTicketRecord> SubmittedTickets { get; } = [];
 
-    private IEnumerable<ComponentUnitItem> FindFreeUnits(string code, string? displayName)
+    private IEnumerable<ComponentUnitItem> FindFreeUnits(DocumentComponentEntry? component)
     {
-        if (string.IsNullOrWhiteSpace(displayName))
+        if (component is null || component.IsClearOption)
             return [];
 
         var compGroup = TemplateGroups.FirstOrDefault(g => g.CategoryName == "Комплектующее");
-        var template = compGroup?.Templates.FirstOrDefault(t => string.Equals(t.Code, code, StringComparison.OrdinalIgnoreCase));
+        var template = compGroup?.Templates.FirstOrDefault(t => string.Equals(t.Code, component.Code, StringComparison.OrdinalIgnoreCase));
         if (template is null) return [];
 
-        var matchedModels = template.ModelEntries
-            .Where(m => string.Equals(m.Title, displayName, StringComparison.OrdinalIgnoreCase) ||
-                        string.Equals(m.ModelName, displayName, StringComparison.OrdinalIgnoreCase) ||
-                        displayName.Contains(m.ModelName, StringComparison.OrdinalIgnoreCase) ||
-                        m.ModelName.Contains(displayName, StringComparison.OrdinalIgnoreCase))
-            .ToList();
+        var matchedModels = component.ComponentTypeNumber > 0 && component.ModelOrderNumber > 0
+            ? template.ModelEntries.Where(m =>
+                m.ComponentTypeNumber == component.ComponentTypeNumber &&
+                m.ModelOrderNumber == component.ModelOrderNumber)
+            : template.ModelEntries.Where(m =>
+                string.Equals(m.Title, component.DisplayName, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(m.ModelName, component.ModelName, StringComparison.OrdinalIgnoreCase));
 
         return matchedModels
             .SelectMany(m => m.PhysicalUnits)
             .Where(u => u.IsFree);
     }
 
-    private void SyncPicker(ObservableCollection<ComponentUnitItem> target, string code, string? selectedDisplayName, Action<ComponentUnitItem?> setter)
+    private void SyncPicker(ObservableCollection<ComponentUnitItem> target, DocumentComponentEntry? component, Action<ComponentUnitItem?> setter)
     {
         var prev = target.FirstOrDefault();
         target.Clear();
-        if (string.IsNullOrWhiteSpace(selectedDisplayName))
+        if (component is null)
         {
             setter(null);
             return;
         }
 
-        foreach (var freeUnit in FindFreeUnits(code, selectedDisplayName))
+        foreach (var freeUnit in FindFreeUnits(component))
             target.Add(freeUnit);
 
         var next = (prev is not null && target.Contains(prev)) ? prev : target.FirstOrDefault();
         setter(next);
     }
 
-    private void SyncSlotUnits(AssemblySlotItem slot, string code, string? selectedDisplayName, HashSet<string> usedInventories)
+    private void SyncSlotUnits(AssemblySlotItem slot, HashSet<string> usedInventories)
     {
         var prev = slot.SelectedUnit;
         slot.AvailableUnits.Clear();
 
-        if (string.IsNullOrWhiteSpace(selectedDisplayName))
+        if (slot.SelectedComponent is null)
         {
             slot.SetSelectedUnitSilent(null);
             return;
         }
 
-        var candidates = FindFreeUnits(code, selectedDisplayName)
+        var candidates = FindFreeUnits(slot.SelectedComponent)
             .Where(u => !usedInventories.Contains(u.InventoryNumber))
             .ToList();
 
@@ -589,7 +590,7 @@ public partial class InventoryDashboardViewModel
             return;
         }
 
-        var candidates = FindFreeUnits("MON", portSlot.SelectedMonitor.DisplayName)
+        var candidates = FindFreeUnits(portSlot.SelectedMonitor)
             .Where(u => !usedInventories.Contains(u.InventoryNumber))
             .ToList();
 
@@ -611,28 +612,29 @@ public partial class InventoryDashboardViewModel
         _isSyncingUnitPickers = true;
         try
         {
-            SyncPicker(AvailableBoardUnits, "MOT", AssemblyBoard?.DisplayName, u => SelectedAssemblyBoardUnit = u);
-            SyncPicker(AvailableCpuUnits, "CPU", AssemblyCpu?.DisplayName, u => SelectedAssemblyCpuUnit = u);
-            SyncPicker(AvailableRamUnits, "RAM", AssemblyRam?.DisplayName, u => SelectedAssemblyRamUnit = u);
-            SyncPicker(AvailableStorageUnits, "STO", AssemblyStorage?.DisplayName, u => SelectedAssemblyStorageUnit = u);
-            SyncPicker(AvailableGpuUnits, "GPU", AssemblyGpu?.DisplayName, u => SelectedAssemblyGpuUnit = u);
-            SyncPicker(AvailableMonitorUnits, "MON", AssemblyMonitor?.DisplayName, u => SelectedAssemblyMonitorUnit = u);
-            SyncPicker(AvailablePsuUnits, "PSU", AssemblyPsu?.DisplayName, u => SelectedAssemblyPsuUnit = u);
-            SyncPicker(AvailableOsUnits, "OS", AssemblyOs?.DisplayName, u => SelectedAssemblyOsUnit = u);
-            SyncPicker(AvailableMouseUnits, "MOU", AssemblyMouse?.DisplayName, u => SelectedAssemblyMouseUnit = u);
-            SyncPicker(AvailableKeyboardUnits, "KEY", AssemblyKeyboard?.DisplayName, u => SelectedAssemblyKeyboardUnit = u);
+            RefreshDocumentComponentAvailability();
+            SyncPicker(AvailableBoardUnits, AssemblyBoard, u => SelectedAssemblyBoardUnit = u);
+            SyncPicker(AvailableCpuUnits, AssemblyCpu, u => SelectedAssemblyCpuUnit = u);
+            SyncPicker(AvailableRamUnits, AssemblyRam, u => SelectedAssemblyRamUnit = u);
+            SyncPicker(AvailableStorageUnits, AssemblyStorage, u => SelectedAssemblyStorageUnit = u);
+            SyncPicker(AvailableGpuUnits, AssemblyGpu, u => SelectedAssemblyGpuUnit = u);
+            SyncPicker(AvailableMonitorUnits, AssemblyMonitor, u => SelectedAssemblyMonitorUnit = u);
+            SyncPicker(AvailablePsuUnits, AssemblyPsu, u => SelectedAssemblyPsuUnit = u);
+            SyncPicker(AvailableOsUnits, AssemblyOs, u => SelectedAssemblyOsUnit = u);
+            SyncPicker(AvailableMouseUnits, AssemblyMouse, u => SelectedAssemblyMouseUnit = u);
+            SyncPicker(AvailableKeyboardUnits, AssemblyKeyboard, u => SelectedAssemblyKeyboardUnit = u);
 
             var usedRam = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var slot in AssemblyRamSlots)
-                SyncSlotUnits(slot, "RAM", slot.SelectedComponent?.DisplayName, usedRam);
+                SyncSlotUnits(slot, usedRam);
 
             var usedStorage = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var slot in AssemblyStorageSlots)
-                SyncSlotUnits(slot, "STO", slot.SelectedComponent?.DisplayName, usedStorage);
+                SyncSlotUnits(slot, usedStorage);
 
             var usedGpu = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var slot in AssemblyGpuSlots)
-                SyncSlotUnits(slot, "GPU", slot.SelectedComponent?.DisplayName, usedGpu);
+                SyncSlotUnits(slot, usedGpu);
 
             var usedMonitor = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var portSlot in AssemblyGpuPortSlots)
@@ -642,6 +644,29 @@ public partial class InventoryDashboardViewModel
         {
             _isSyncingUnitPickers = false;
         }
+    }
+
+    private void RefreshDocumentComponentAvailability()
+    {
+        var componentEntries = DocumentMotherboards
+            .Concat(DocumentProcessors)
+            .Concat(DocumentMemoryModules)
+            .Concat(DocumentPowerSupplies)
+            .Concat(DocumentGraphicsCards)
+            .Concat(DocumentStorageDrives)
+            .Concat(DocumentMonitors)
+            .Concat(DocumentMice)
+            .Concat(DocumentKeyboards)
+            .Concat(DocumentOperatingSystems)
+            .Concat(AssemblyRamSlots.SelectMany(s => s.Options))
+            .Concat(AssemblyStorageSlots.SelectMany(s => s.Options))
+            .Concat(AssemblyGpuSlots.SelectMany(s => s.Options))
+            .Concat(AssemblyGpuPortSlots.SelectMany(s => s.MonitorOptions))
+            .Where(entry => !entry.IsClearOption)
+            .Distinct();
+
+        foreach (var entry in componentEntries)
+            entry.UpdateAvailability(FindFreeUnits(entry).Any());
     }
 
     private void BindUnitToPc(ComponentUnitItem? componentUnit, string pcInventoryNumber, EquipmentUnitDetail ownerUnit)
